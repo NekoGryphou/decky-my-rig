@@ -12,7 +12,7 @@ if _MODULE_DIRECTORY not in sys.path:
 
 import decky
 from my_rig.agent import AgentClient
-from my_rig.agent.agent_utils import agent_name, remove_saved_state
+from my_rig.agent.agent_utils import agent_name
 
 # ? If the file is missing, this platform wasn't built; starting the agent reports its name.
 _BINARY = (
@@ -30,15 +30,10 @@ class Plugin:
     async def _main(self) -> None:
         await self._agent.start()
 
+    # ! Decky calls _uninstall before every update and reinstall too, so the plugin defines
+    # ! none and the saved PCs outlive it.
     async def _unload(self) -> None:
         await self._agent.close()
-
-    async def _uninstall(self) -> None:
-        # ! Decky only calls this on uninstall, after _unload. Updates keep the saved PCs.
-        try:
-            remove_saved_state(self._settings)
-        except OSError as error:
-            decky.logger.error("Saved PCs were not removed: %s", error)
 
     async def watch_snapshot(self, after: object) -> Any:
         return await self._agent.watch(after)

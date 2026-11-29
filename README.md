@@ -36,6 +36,10 @@ choose whether to keep them.
 Get `myrig-plugin-v<version>.zip`, then in Decky Loader open
 **Settings → Developer**, pick **Install plugin from ZIP** and select the file.
 
+Updating or reinstalling keeps your saved PCs. Uninstalling leaves them in
+`~/homebrew/settings/DeckyMyRig`; delete that folder to remove them, and
+remove the device in My Rig on the PC.
+
 ### The command line
 
 Get `myrig-cli-v<version>-<arch>-linux.tar.gz` or

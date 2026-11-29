@@ -8,6 +8,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from my_rig.agent import AgentClient, AgentError
@@ -260,11 +261,10 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(AgentError):
             await agent.call("settings", {})
 
-    async def test_plugin_entry_point_forwards_each_rpc(self) -> None:
+    def plugin(self, settings: str) -> Any:
+        """The plugin entry point, loaded the way Decky loads main.py."""
         decky = types.ModuleType("decky")
-        decky.__dict__.update(
-            DECKY_PLUGIN_SETTINGS_DIR=self.directory.name, logger=self.logger
-        )
+        decky.__dict__.update(DECKY_PLUGIN_SETTINGS_DIR=settings, logger=self.logger)
         with patch.dict(sys.modules, {"decky": decky}):
             spec = importlib.util.spec_from_file_location(
                 "plugin_main", Path(__file__).parents[2] / "main.py"
@@ -273,7 +273,23 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
             main = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(main)
         with patch.object(main, "_BINARY", self.fake("echo")):
-            plugin = main.Plugin()
+            return main.Plugin()
+
+    async def test_an_update_keeps_the_saved_pcs(self) -> None:
+        settings = Path(self.directory.name) / "settings"
+        settings.mkdir()
+        (settings / "pcs.json").write_text("{}")
+        plugin = self.plugin(str(settings))
+        await plugin._main()
+        # - Decky stops the installed copy this way before every update or reinstall, the same
+        # - as for an uninstall.
+        await plugin._unload()
+        if hasattr(plugin, "_uninstall"):
+            await plugin._uninstall()
+        self.assertTrue((settings / "pcs.json").exists())
+
+    async def test_plugin_entry_point_forwards_each_rpc(self) -> None:
+        plugin = self.plugin(self.directory.name)
         await plugin._main()
         self.addAsyncCleanup(plugin._unload)
         calls: dict[str, tuple[tuple[object, ...], dict[str, object]]] = {

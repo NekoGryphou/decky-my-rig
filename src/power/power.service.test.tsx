@@ -85,6 +85,19 @@ describe("plugin-scope power state", () => {
     expect(toast.dismiss).toHaveBeenCalledTimes(1);
   });
 
+  it("subscribes to the reloaded backend after the agent closes", async () => {
+    vi.useFakeTimers();
+    service.start();
+    await publish(frame(5));
+    await publish({ ...frame(5), closed: true });
+    expect(service.getSnapshot().available).toBe(false);
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS);
+    expect(mocks.watch).toHaveBeenLastCalledWith(-1);
+    await publish({ ...frame(1), pcs: [{ ...pc, state: "offline" }] });
+    expect(service.getSnapshot().available).toBe(true);
+    expect(service.getSnapshot().pcs[0]?.state).toBe("offline");
+  });
+
   it("refuses a stale Stop action after a new authentication issue", async () => {
     service.start();
     await publish(frame(1));

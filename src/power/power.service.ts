@@ -95,24 +95,15 @@ export class PowerService {
       try {
         frame = await subscribe(after);
       } catch {
-        if (this.current(generation)) {
-          this.update({
-            loaded: true,
-            available: false,
-            error: QAM_UNAVAILABLE,
-          });
-          this.retry = setTimeout(() => {
-            this.retry = undefined;
-            void this.watch(generation);
-          }, RECONNECT_MS);
-        }
+        if (this.current(generation)) this.reconnect(generation);
         return;
       }
       if (!this.current(generation)) return;
+      // ? Decky can reload the backend alone, so a closed agent may be replaced by a new one. A
+      // ? real unload calls stop(), which ends the retries.
       if (frame.closed) {
         this.notifications.reset();
-        this.active = false;
-        this.update({ loaded: true, available: false, error: QAM_UNAVAILABLE });
+        this.reconnect(generation);
         return;
       }
       // - The backend ends an unanswered watch with the frame already shown.
@@ -127,6 +118,15 @@ export class PowerService {
       });
       after = frame.revision;
     }
+  }
+
+  /** Shows the panel as unavailable and subscribes again from scratch. */
+  private reconnect(generation: number): void {
+    this.update({ loaded: true, available: false, error: QAM_UNAVAILABLE });
+    this.retry = setTimeout(() => {
+      this.retry = undefined;
+      void this.watch(generation);
+    }, RECONNECT_MS);
   }
 }
 

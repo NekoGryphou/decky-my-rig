@@ -8,6 +8,9 @@ $manifest = Join-Path $root 'Cargo.toml'
 $app = Join-Path $root 'apps\windows-app\src\MyRigConfig.App\MyRigConfig.App.csproj'
 $tests = Join-Path $root 'apps\windows-app\tests\MyRigConfig.Tests\MyRigConfig.Tests.csproj'
 $env:CARGO_TARGET_DIR = Join-Path $root 'out\cargo'
+# ? From WSL, out\cargo is on the \\wsl.localhost share, where cargo can't lock incremental
+# ? session directories.
+$env:CARGO_INCREMENTAL = '0'
 # ! The service must not need a separately installed Visual C++ runtime.
 $env:RUSTFLAGS = '-C target-feature=+crt-static'
 # ? An explicit target keeps these builds apart from Linux ones in out\cargo.
