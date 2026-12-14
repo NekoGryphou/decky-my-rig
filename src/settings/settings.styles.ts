@@ -6,6 +6,21 @@ export const pageStyle: CSSProperties = {
   paddingBlock: gamepadUIClasses.HeaderHeightVisible,
   display: "flex",
 };
+// ? Steam's sidebar content box grows to its children's content height. A flex item
+// ? with a 0px basis adds nothing to that (a 0% basis falls back to the content height
+// ? there), then stretches to the visible area, so the page body has a bounded height
+// ? and its scroll panel scrolls.
+export const embeddedPageStyle: CSSProperties = {
+  ...pageStyle,
+  height: undefined,
+  flex: "1 1 0px",
+  minHeight: 0,
+  paddingBlock: 0,
+};
+export const sidebarStyle: CSSProperties = {
+  height: "100%",
+  boxSizing: "border-box",
+};
 export const contentStyle: CSSProperties = {
   boxSizing: "border-box",
   width: "100%",

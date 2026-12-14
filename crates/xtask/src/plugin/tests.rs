@@ -336,7 +336,7 @@ fn windows_agents_must_be_pe_files_for_their_processor() {
 #[test]
 fn the_hash_does_not_depend_on_how_the_same_folders_are_spelled() {
     // ! A symlink gives the same folders two spellings. Their hashes must match, or
-    //   a Windows runner (verbatim paths) and a Linux one would disagree about one tree.
+    // ! a Windows runner (verbatim paths) and a Linux one would disagree about one tree.
     let (root, crate_dir) = workspace();
     let link = root.with_file_name(format!(
         "{}-link",

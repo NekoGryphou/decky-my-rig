@@ -54,6 +54,14 @@ pub struct PcSettings {
     pub mac: String,
 }
 
+/// Every saved PC, and whether setup is done: a PC was saved once, even if all
+/// were deleted since.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub struct SavedSettings {
+    pub pcs: Vec<PcSettings>,
+    pub setup_seen: bool,
+}
+
 /// Whether the PC also forgot this device when its settings were deleted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct DeleteResult {

@@ -84,7 +84,7 @@ async fn a_pc_changed_before_its_credential_is_kept_is_not_reported_as_stored() 
         .keep_credential(original, &paired)
         .await
         .unwrap_err();
-    assert_eq!(error.0, crate::drafts::messages::PC_CHANGED);
+    assert_eq!(error.0, crate::drafts::messages::RIG_CHANGED);
     // ? The record must keep its own credential: nothing new was stored.
     assert_eq!(fixture.store.configs(), before);
 }

@@ -121,7 +121,7 @@ fn host_names_and_non_canonical_addresses_are_rejected() {
     );
     assert_eq!(
         normalize_host("224.0.0.1").unwrap_err().0,
-        "Enter the PC's unicast IPv4 address."
+        "Enter the rig's unicast IPv4 address."
     );
 }
 

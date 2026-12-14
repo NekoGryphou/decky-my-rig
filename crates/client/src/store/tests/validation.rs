@@ -19,7 +19,7 @@ fn failed_validation_does_not_mutate_memory_or_disk() {
     assert!(fixture.store.update(pc.id, bad_host).is_err());
     assert_eq!(
         fixture.store.update(pc.id, rename("PC\n")).unwrap_err().0,
-        "Enter a PC name of 1 to 80 visible characters."
+        "Enter a rig name of 1 to 80 visible characters."
     );
     assert_eq!(fixture.store.configs(), vec![pc]);
     assert_eq!(fs::read(fixture.file()).unwrap(), before);
@@ -33,7 +33,7 @@ fn oversized_document_is_refused_before_writing() {
         .add(input("PC"), authentication(TOKEN_A, PIN))
         .unwrap();
     let saved = fs::read_to_string(fixture.file()).unwrap();
-    let pc = &saved[saved.find("{\"id\"").unwrap()..saved.len() - 2];
+    let pc = &saved[saved.find("{\"id\"").unwrap()..saved.rfind(']').unwrap()];
     let id = &pc[7..43];
     let mut pcs = Vec::new();
     let mut size = saved.len();
@@ -48,7 +48,7 @@ fn oversized_document_is_refused_before_writing() {
     let error = store
         .add(input(&"é".repeat(80)), authentication(TOKEN_A, PIN))
         .unwrap_err();
-    assert_eq!(error.0, "PC configuration exceeds the storage limit.");
+    assert_eq!(error.0, "Rig configuration exceeds the storage limit.");
     assert_eq!(store.configs(), before);
     assert_eq!(fs::read_to_string(fixture.file()).unwrap(), raw);
     assert_eq!(fixture.entries(), ["pcs.json"]);
@@ -109,7 +109,7 @@ fn corrupt_storage_is_refused_not_reset() {
         fs::write(fixture.file(), &raw).unwrap();
         let error = Store::open(&fixture.directory, platform()).err().unwrap();
         assert_eq!(
-            error.0, "Cannot load PC configuration; existing data was not reset.",
+            error.0, "Cannot load rig configuration; existing data was not reset.",
             "{raw}"
         );
         assert_eq!(fs::read_to_string(fixture.file()).unwrap(), raw);

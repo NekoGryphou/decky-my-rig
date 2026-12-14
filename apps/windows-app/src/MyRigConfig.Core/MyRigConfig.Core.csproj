@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <!-- The app restores this project for win-x64 and win-arm64; declaring them keeps one lock
-         file valid for both the app and the test restores. -->
+    <!-- ? The app restores this project for win-x64 and win-arm64; declaring them keeps one lock
+         ? file valid for both the app and the test restores. -->
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 

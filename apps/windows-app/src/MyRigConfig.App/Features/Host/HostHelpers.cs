@@ -17,7 +17,12 @@ internal static class HostHelpers
         ServiceState.Unavailable => new(HostMessages.UnavailableTitle, "", MessageTone.Error),
         ServiceState.Running when controlUnauthorized => new(HostMessages.SignOutTitle, "", MessageTone.Warning),
         ServiceState.Running when controlUnavailable => new(HostMessages.ControlTitle, "", MessageTone.Error),
-        _ when testModeOn => new(HostMessages.TestModeTitle, "", MessageTone.Informational),
+        _ when testModeOn => new(HostMessages.TestModeTitle, HostMessages.TestModeMessage, MessageTone.Informational, OffersTestModeOff: true),
         _ => null,
     };
+
+    /// <summary>The app's version as the About section shows it, from the informational version without its
+    /// <c>+</c> build metadata.</summary>
+    internal static string VersionText(string informationalVersion) =>
+        HostMessages.VersionLabel(informationalVersion.Split('+')[0]);
 }

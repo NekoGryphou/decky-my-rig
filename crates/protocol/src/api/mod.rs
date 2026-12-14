@@ -3,8 +3,8 @@
 mod types;
 
 pub use types::{
-    DeleteResult, PairingDraftResult, PcIssue, PcSettings, PcSnapshot, PowerState, SnapshotFrame,
-    TestStops,
+    DeleteResult, PairingDraftResult, PcIssue, PcSettings, PcSnapshot, PowerState, SavedSettings,
+    SnapshotFrame, TestStops,
 };
 
 #[cfg(test)]

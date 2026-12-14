@@ -2,7 +2,7 @@ use super::{
     consts::{DEFAULT_PORT, SCHEMA_VERSION},
     messages::{NOT_PRIVATE, OPEN_FAILED, READ_FAILED, TOO_LARGE},
     types::{
-        Authentication, PcChanges, PcConfig, PcInput, StoredAuthentication, StoredDocument,
+        Authentication, PcChanges, PcConfig, PcInput, Saved, StoredAuthentication, StoredDocument,
         StoredPc,
     },
 };
@@ -49,7 +49,7 @@ pub(super) fn apply(current: &PcConfig, changes: PcChanges) -> Result<PcConfig, 
 
 /// The whole document, or `None` if it isn't exactly what this client writes.
 /// Corrupt data is refused, never repaired or reset.
-pub(super) fn decode(raw: &[u8]) -> Option<Vec<PcConfig>> {
+pub(super) fn decode(raw: &[u8]) -> Option<Saved> {
     let document: StoredDocument = serde_json::from_slice(raw).ok()?;
     if document.schema_version != SCHEMA_VERSION {
         return None;
@@ -62,14 +62,19 @@ pub(super) fn decode(raw: &[u8]) -> Option<Vec<PcConfig>> {
     let mut identifiers = HashSet::new();
     pcs.iter()
         .all(|pc| identifiers.insert(pc.id))
-        .then_some(pcs)
+        .then_some(Saved {
+            // * A PC that is there means setup was done, whatever wrote the file.
+            setup_seen: document.setup_seen || !pcs.is_empty(),
+            pcs,
+        })
 }
 
 /// The document's bytes, which hold every token, in a buffer that wipes itself.
-pub(super) fn encode(pcs: &[PcConfig]) -> serde_json::Result<Zeroizing<Vec<u8>>> {
+pub(super) fn encode(saved: &Saved) -> serde_json::Result<Zeroizing<Vec<u8>>> {
     serde_json::to_vec(&StoredDocument {
         schema_version: SCHEMA_VERSION,
-        pcs: pcs.iter().map(to_stored).collect(),
+        pcs: saved.pcs.iter().map(to_stored).collect(),
+        setup_seen: saved.setup_seen,
     })
     .map(Zeroizing::new)
 }

@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +19,11 @@ import { powerService } from "./power/power.service";
 import { SettingsPage } from "./settings/settings.page";
 import { SettingsEditorPage } from "./settings/settings-editor.page";
 import { EditorNavigation } from "./shared/navigation.service";
-import { SETTINGS_ROUTE, SETTINGS_EDITOR_ROUTE } from "./shared/routes.consts";
+import {
+  SETTINGS_ROUTE,
+  SETTINGS_EDITOR_ROUTE,
+  SETTINGS_QUICKSTART_ROUTE,
+} from "./shared/routes.consts";
 import {
   mocks,
   releaseSnapshots,
@@ -36,7 +40,7 @@ beforeEach(() => {
 });
 
 describe("plugin registration and API", () => {
-  it("binds every backend RPC and owns its settings routes", () => {
+  it("binds every backend RPC and owns its settings routes", async () => {
     expect(new Set(mocks.routes)).toEqual(
       new Set([
         "settings",
@@ -59,7 +63,7 @@ describe("plugin registration and API", () => {
       onDismount(): void;
     };
     expect(mocks.addRoute).toHaveBeenCalledWith(SETTINGS_ROUTE, SettingsPage, {
-      exact: true,
+      exact: false,
     });
     expect(mocks.addRoute).toHaveBeenCalledWith(
       SETTINGS_EDITOR_ROUTE,
@@ -78,7 +82,9 @@ describe("plugin registration and API", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Open Decky My Rig settings" }),
     );
-    expect(mocks.navigate).toHaveBeenCalledWith(SETTINGS_ROUTE);
+    await waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith(SETTINGS_QUICKSTART_ROUTE),
+    );
     definition.onDismount();
     expect(mocks.removeRoute).toHaveBeenCalledWith(SETTINGS_ROUTE);
     expect(mocks.removeRoute).toHaveBeenCalledWith(SETTINGS_EDITOR_ROUTE);

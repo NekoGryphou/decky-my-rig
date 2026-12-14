@@ -56,6 +56,22 @@ public sealed class HostCommandFailureTests
     }
 
     [TestMethod]
+    public async Task AnUnexpectedExceptionFromTestModeIsLoggedAndShownAsAFailure()
+    {
+        var failure = new InvalidOperationException("Fixture bug.");
+        var model = TestHost.Model(TestHost.Client(text => text.Contains("\"set_test_mode\"", StringComparison.Ordinal)
+            ? throw failure
+            : TestHost.ListJson()));
+        var logged = new List<Exception>();
+        model.LogError = logged.Add;
+        await model.RefreshCommand.ExecuteAsync(null);
+        await model.ChangeTestModeCommand.ExecuteAsync(true);
+        CollectionAssert.AreEqual(new[] { failure }, logged);
+        Assert.AreEqual(HostMessages.TestModeChangeFailed, model.FeedbackMessage);
+        Assert.IsFalse(model.IsInteracting);
+    }
+
+    [TestMethod]
     public async Task ACancellationFromADialogCommandIsNotAFailure()
     {
         var (model, logged) = await Model(new OperationCanceledException());

@@ -1,10 +1,13 @@
 use super::{
     consts::MAX_DOCUMENT_BYTES,
-    messages::{LOAD_FAILED, LOCK_FAILED, NOT_SAVED, PC_NOT_FOUND, TOO_LARGE},
-    types::{Authentication, PcChanges, PcConfig, PcInput, Store},
+    messages::{LOAD_FAILED, LOCK_FAILED, NOT_SAVED, TOO_LARGE},
+    types::{Authentication, PcChanges, PcConfig, PcInput, Saved, Store},
     utils::{apply, create, decode, encode, open_error, read_error},
 };
-use crate::{platform::Platform, shared::PublicError};
+use crate::{
+    platform::Platform,
+    shared::{PublicError, RIG_NOT_FOUND},
+};
 use std::{
     path::Path,
     sync::{
@@ -22,11 +25,11 @@ impl Store {
         let settings = platform
             .open_settings(&directory, true)
             .map_err(open_error)?;
-        let pcs = load(settings.as_ref())?;
+        let saved = load(settings.as_ref())?;
         Ok(Self {
             directory,
             platform,
-            pcs: Mutex::new(pcs),
+            cache: Mutex::new(saved),
             saves: AtomicU64::new(0),
         })
     }
@@ -35,19 +38,26 @@ impl Store {
     /// If the file can't be read or isn't valid, the last good list stands:
     /// a bad file mustn't make every saved PC disappear from view.
     pub fn configs(&self) -> Vec<PcConfig> {
-        self.refreshed().clone()
+        self.refreshed().pcs.clone()
     }
 
     /// Runs `inspect` on the list read like `configs`, without copying it. The
     /// store's cache is locked meanwhile, so `inspect` must stay short and
     /// must not call the store.
     pub fn with_configs<T>(&self, inspect: impl FnOnce(&[PcConfig]) -> T) -> T {
-        inspect(&self.refreshed())
+        inspect(&self.refreshed().pcs)
+    }
+
+    /// Like `with_configs`, with whether a PC was ever saved from the same
+    /// read. A file that has PCs but no flag counts as saved.
+    pub fn with_saved<T>(&self, inspect: impl FnOnce(&[PcConfig], bool) -> T) -> T {
+        let saved = self.refreshed();
+        inspect(&saved.pcs, saved.setup_seen)
     }
 
     /// One PC, read like `configs` but without copying the others.
     pub fn get(&self, id: Uuid) -> Option<PcConfig> {
-        self.refreshed().iter().find(|pc| pc.id == id).cloned()
+        self.refreshed().pcs.iter().find(|pc| pc.id == id).cloned()
     }
 
     /// Runs one of the saving calls below off the async runtime. They wait for
@@ -80,7 +90,7 @@ impl Store {
             let current = pcs
                 .iter_mut()
                 .find(|pc| pc.id == id)
-                .ok_or(PublicError(PC_NOT_FOUND))?;
+                .ok_or(PublicError(RIG_NOT_FOUND))?;
             *current = apply(current, changes)?;
             Ok(current.clone())
         })
@@ -120,7 +130,7 @@ impl Store {
             let before = pcs.len();
             pcs.retain(|pc| pc.id != id);
             if pcs.len() == before {
-                return Err(PublicError(PC_NOT_FOUND));
+                return Err(PublicError(RIG_NOT_FOUND));
             }
             Ok(())
         })
@@ -143,7 +153,7 @@ impl Store {
 
     /// The disk is read before the cache lock is taken, so a reader inside the
     /// platform never holds up a save. A save that finished meanwhile wins.
-    fn refreshed(&self) -> MutexGuard<'_, Vec<PcConfig>> {
+    fn refreshed(&self) -> MutexGuard<'_, Saved> {
         let saves = self.saves.load(Ordering::SeqCst);
         let fresh = self
             .platform
@@ -151,22 +161,22 @@ impl Store {
             .map_err(open_error)
             .and_then(|settings| load(settings.as_ref()));
         let mut cache = self.cache();
-        if let Ok(pcs) = fresh
+        if let Ok(saved) = fresh
             && self.saves.load(Ordering::SeqCst) == saves
         {
-            *cache = pcs;
+            *cache = saved;
         }
         cache
     }
 
-    fn set_cache(&self, pcs: Vec<PcConfig>) {
+    fn set_cache(&self, saved: Saved) {
         let mut cache = self.cache();
-        *cache = pcs;
+        *cache = saved;
         self.saves.fetch_add(1, Ordering::SeqCst);
     }
 
-    fn cache(&self) -> MutexGuard<'_, Vec<PcConfig>> {
-        self.pcs.lock().unwrap_or_else(PoisonError::into_inner)
+    fn cache(&self) -> MutexGuard<'_, Saved> {
+        self.cache.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// One read-modify-write under the directory lock. It starts from the file
@@ -184,25 +194,26 @@ impl Store {
         settings.lock().map_err(|_| PublicError(LOCK_FAILED))?;
         let current = load(settings.as_ref())?;
         self.set_cache(current.clone());
-        let mut pcs = current.clone();
-        let result = change(&mut pcs)?;
-        if pcs != current {
-            let raw = encode(&pcs).map_err(|_| PublicError(NOT_SAVED))?;
+        let mut saved = current.clone();
+        let result = change(&mut saved.pcs)?;
+        saved.setup_seen |= !saved.pcs.is_empty();
+        if saved != current {
+            let raw = encode(&saved).map_err(|_| PublicError(NOT_SAVED))?;
             if raw.len() > MAX_DOCUMENT_BYTES {
                 return Err(PublicError(TOO_LARGE));
             }
             settings.replace(&raw).map_err(|_| PublicError(NOT_SAVED))?;
-            self.set_cache(pcs);
+            self.set_cache(saved);
         }
         Ok(result)
     }
 }
 
-/// The saved PCs, or none if there's no document yet. The error says whether
+/// The saved PCs and flag, or none if there's no document yet. The error says whether
 /// the file couldn't be read, isn't private, is too big or isn't valid.
-fn load(settings: &dyn crate::platform::Settings) -> Result<Vec<PcConfig>, PublicError> {
+fn load(settings: &dyn crate::platform::Settings) -> Result<Saved, PublicError> {
     match settings.read(MAX_DOCUMENT_BYTES).map_err(read_error)? {
-        None => Ok(Vec::new()),
+        None => Ok(Saved::default()),
         Some(raw) => decode(&Zeroizing::new(raw)).ok_or(PublicError(LOAD_FAILED)),
     }
 }

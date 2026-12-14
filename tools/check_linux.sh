@@ -104,6 +104,7 @@ pnpm --dir "$repo_root" audit --prod --audit-level high
 pnpm --dir "$repo_root" test
 pnpm --dir "$repo_root" run lint
 pnpm --dir "$repo_root" run typecheck
+pnpm --dir "$repo_root" run build:download-page
 pnpm --dir "$repo_root" exec knip --no-progress
 (cd "$repo_root" && node_modules/.bin/jscpd --config .jscpd.json \
-    main.py py_modules src crates apps/windows-app/src)
+    main.py py_modules src crates apps/windows-app/src apps/download-page/src)

@@ -59,7 +59,7 @@ async fn new_pcs_start_checking_and_snapshots_are_ordered_and_secret_free() {
     let text = serde_json::to_string(&frame).unwrap()
         + &serde_json::to_string(&fixture.controller.settings()).unwrap();
     assert!(!text.contains(&"ab".repeat(32)) && !text.contains("1212"));
-    assert_eq!(fixture.controller.settings()[0].port, 47991);
+    assert_eq!(fixture.controller.settings().pcs[0].port, 47991);
 }
 
 #[tokio::test]
@@ -134,12 +134,12 @@ async fn stop_refusals_record_the_issue_and_disable_stop() {
         *fixture.environment().shutdown.lock().unwrap() = Err(error);
         assert_eq!(
             fixture.controller.stop(&id).await.unwrap_err().0,
-            "PC could not be stopped."
+            "Rig could not be stopped."
         );
         assert_eq!(state(&fixture, 0), (PowerState::Online, Some(issue)));
         assert_eq!(
             fixture.controller.stop(&id).await.unwrap_err().0,
-            "PC is not available to stop."
+            "Rig is not available to stop."
         );
         assert_eq!(
             FakeEnvironment::count(&fixture.environment().calls.shutdown),
@@ -195,7 +195,7 @@ async fn start_wakes_once_from_offline_and_waits_for_the_deadline() {
     assert_eq!(state(&fixture, 0).0, PowerState::Starting);
     assert_eq!(
         fixture.controller.start(&id).await.unwrap_err().0,
-        "PC is not available to start."
+        "Rig is not available to start."
     );
     assert_eq!(FakeEnvironment::count(&fixture.environment().calls.wake), 1);
     let uuid = Uuid::parse_str(&id).unwrap();
@@ -233,7 +233,7 @@ async fn a_failed_wake_restores_offline() {
     *fixture.environment().wake.lock().unwrap() = Err(WakeError::NoInterface);
     assert_eq!(
         fixture.controller.start(&id).await.unwrap_err().0,
-        "PC could not be started."
+        "Rig could not be started."
     );
     assert_eq!(state(&fixture, 0).0, PowerState::Offline);
 }
@@ -314,7 +314,7 @@ async fn delete_removes_locally_first_then_unpairs() {
     assert!(fixture.store.configs().is_empty());
     assert_eq!(
         fixture.controller.delete_pc(&id).await.unwrap_err().0,
-        "PC was not found."
+        "Rig was not found."
     );
     assert_eq!(
         FakeEnvironment::count(&fixture.environment().calls.unpair),
@@ -328,21 +328,21 @@ async fn malformed_and_missing_ids_have_fixed_errors() {
     for id in ["bad", "", "03C85317-9D93-4FB3-A04B-91A0E16668C6"] {
         assert_eq!(
             fixture.controller.start(id).await.unwrap_err().0,
-            "Invalid PC identifier."
+            "Invalid rig identifier."
         );
         assert_eq!(
             fixture.controller.stop(id).await.unwrap_err().0,
-            "Invalid PC identifier."
+            "Invalid rig identifier."
         );
     }
     let missing = Uuid::new_v4().to_string();
     assert_eq!(
         fixture.controller.start(&missing).await.unwrap_err().0,
-        "PC was not found."
+        "Rig was not found."
     );
     assert_eq!(
         fixture.controller.delete_pc(&missing).await.unwrap_err().0,
-        "PC was not found."
+        "Rig was not found."
     );
 }
 
@@ -375,7 +375,7 @@ async fn detect_mac_validates_the_host_first() {
     let fixture = fixture(FakeEnvironment::default());
     assert_eq!(
         fixture.controller.detect_mac("PC.local").unwrap_err().0,
-        "Enter the PC's IPv4 address."
+        "Enter the rig's IPv4 address."
     );
     assert_eq!(
         fixture.controller.detect_mac("192.168.1.40").unwrap(),
@@ -449,4 +449,18 @@ fn a_restarted_agent_never_reuses_a_revision_the_frontend_holds() {
     assert!(restarted > held, "{restarted} <= {held}");
     // - The frontend reads revisions as JavaScript numbers.
     assert!(restarted < 1 << 53);
+}
+
+#[tokio::test]
+async fn settings_report_setup_as_seen_once_a_pc_was_saved() {
+    let fixture = fixture(FakeEnvironment::default());
+    let empty = fixture.controller.settings();
+    assert_eq!((empty.pcs.len(), empty.setup_seen), (0, false));
+    fixture.add("A");
+    let saved = fixture.controller.settings();
+    assert_eq!((saved.pcs.len(), saved.setup_seen), (1, true));
+    let id = saved.pcs[0].id.clone();
+    fixture.controller.delete_pc(&id).await.unwrap();
+    let deleted = fixture.controller.settings();
+    assert_eq!((deleted.pcs.len(), deleted.setup_seen), (0, true));
 }

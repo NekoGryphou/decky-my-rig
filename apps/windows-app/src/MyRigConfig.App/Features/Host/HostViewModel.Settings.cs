@@ -56,13 +56,25 @@ public partial class HostViewModel
 
     /// <summary>After a rejected or canceled change, the switch shows the service's confirmed value
     /// again.</summary>
+    // ! Runs from async void event handlers, so an exception that escapes would end the app; it is logged and shown as
+    // ! the change's failure instead.
     [RelayCommand]
     private async Task ChangeTestModeAsync(bool enabled, CancellationToken cancellationToken)
     {
         try { await SetTestModeAsync(enabled, cancellationToken); }
         catch (OperationCanceledException) { }
+        catch (Exception exception)
+        {
+            LogError(exception);
+            ShowFeedback(HostMessages.TestModeChangeFailed, MessageTone.Error);
+        }
         finally { OnPropertyChanged(nameof(TestModeOn)); }
     }
+
+    private bool CanTurnOffTestMode() => CanManage && Notice?.OffersTestModeOff == true;
+
+    [RelayCommand(CanExecute = nameof(CanTurnOffTestMode))]
+    private Task TurnOffTestModeAsync(CancellationToken cancellationToken) => ChangeTestModeAsync(false, cancellationToken);
 
     internal async Task SetTestModeAsync(bool enabled, CancellationToken cancellationToken)
     {
@@ -81,12 +93,5 @@ public partial class HostViewModel
             else ShowFeedback(HostMessages.TestModeChangeFailed, MessageTone.Error);
         }
         catch (HostControlException) { ShowFeedback(HostMessages.TestModeChangeFailed, MessageTone.Error); }
-    }
-
-    /// <summary>Logs a test-mode failure that escaped the command's own handling and tells the user.</summary>
-    internal void ReportTestModeFailed(Exception exception)
-    {
-        LogError(exception);
-        ShowFeedback(HostMessages.TestModeChangeFailed, MessageTone.Error);
     }
 }

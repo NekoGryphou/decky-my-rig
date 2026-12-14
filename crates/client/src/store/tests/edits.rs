@@ -55,11 +55,11 @@ fn edits_credentials_and_deletion_are_per_pc() {
             .update(first.id, rename("deleted"))
             .unwrap_err()
             .0,
-        "PC was not found."
+        "Rig was not found."
     );
     assert_eq!(
         fixture.store.delete(first.id).unwrap_err().0,
-        "PC was not found."
+        "Rig was not found."
     );
 }
 

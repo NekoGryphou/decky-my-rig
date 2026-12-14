@@ -3,6 +3,8 @@ import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 export interface SettingsLayoutProps {
   title: string;
   action?: ReactNode;
+  /** True inside the sidebar, which already clears Steam's header. */
+  embedded?: boolean;
   children: ReactNode;
 }
 

@@ -106,7 +106,7 @@ fn a_removed_pc_stays_removed_across_processes() {
     //   disk.
     assert_eq!(
         other.update(pc.id, rename("stale")).unwrap_err().0,
-        "PC was not found."
+        "Rig was not found."
     );
     let added = other
         .add(input("New"), authentication(TOKEN_B, PIN))

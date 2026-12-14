@@ -6,11 +6,12 @@
     <x:Double x:Key="PageContentMaxWidth">760</x:Double>
     <Thickness x:Key="PageContentPadding">36,8,36,36</Thickness>
     <Thickness x:Key="FirstSectionHeaderMargin">1,8,0,4</Thickness>
-    <!--  Windows Settings spacing between cards in a group  -->
+    <Thickness x:Key="SectionHeaderMargin">1,24,0,4</Thickness>
+    <!--  - Windows Settings spacing between cards in a group  -->
     <x:Double x:Key="SettingsCardSpacing">4</x:Double>
 
     <Style x:Key="SectionHeaderTextBlockStyle" BasedOn="{StaticResource BodyStrongTextBlockStyle}" TargetType="TextBlock">
-        <Setter Property="Margin" Value="1,24,0,4" />
+        <Setter Property="Margin" Value="{StaticResource SectionHeaderMargin}" />
     </Style>
 
     <Style x:Key="SecondaryTextBlockStyle" BasedOn="{StaticResource BodyTextBlockStyle}" TargetType="TextBlock">

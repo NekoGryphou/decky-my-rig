@@ -121,7 +121,7 @@ function loadPc(
 ) {
   void api
     .fetchSettings()
-    .then((pcs) => {
+    .then(({ pcs }) => {
       if (!alive.current) return;
       const pc = pcs.find((item) => item.id === editingId);
       if (!pc) {

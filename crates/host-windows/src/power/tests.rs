@@ -11,6 +11,6 @@ fn a_scheduled_shutdown_is_withdrawn() {
     WindowsPower
         .cancel_shutdown()
         .expect("the scheduled shutdown is withdrawn");
-    // Cancelling again has nothing to withdraw, so Windows reports an error.
+    // - Cancelling again has nothing to withdraw, so Windows reports an error.
     assert!(WindowsPower.cancel_shutdown().is_err());
 }

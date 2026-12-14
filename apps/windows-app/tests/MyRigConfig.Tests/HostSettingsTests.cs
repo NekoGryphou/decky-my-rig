@@ -37,7 +37,26 @@ public sealed class HostSettingsTests
         await model.SetTestModeAsync(true, CancellationToken.None);
         Assert.IsTrue(model.TestModeOn);
         Assert.AreEqual(HostMessages.TestModeTitle, model.NoticeTitle);
+        Assert.AreEqual(HostMessages.TestModeMessage, model.NoticeMessage);
         Assert.IsFalse(model.IsFeedbackOpen);
+    }
+
+    [TestMethod]
+    public async Task TheNoticeButtonTurnsTestModeOffOnlyWhileTheHostCanBeManaged()
+    {
+        var (model, status) = Model(text => text.Contains("\"set_test_mode\"", StringComparison.Ordinal)
+            ? $"{{\"version\":1,\"ok\":true,\"host_id\":\"{Host}\",\"test_mode\":false}}"
+            : null);
+        status.Current = status.Current with { TestMode = true };
+        Assert.IsFalse(model.TurnOffTestModeCommand.CanExecute(null));
+        await model.RefreshCommand.ExecuteAsync(null);
+        Assert.IsTrue(model.NoticeOffersTestModeOff);
+        Assert.IsTrue(model.TurnOffTestModeCommand.CanExecute(null));
+        status.Current = status.Current with { TestMode = false };
+        await model.TurnOffTestModeCommand.ExecuteAsync(null);
+        Assert.IsFalse(model.TestModeOn);
+        Assert.IsFalse(model.NoticeOffersTestModeOff);
+        Assert.IsFalse(model.TurnOffTestModeCommand.CanExecute(null));
     }
 
     [TestMethod]

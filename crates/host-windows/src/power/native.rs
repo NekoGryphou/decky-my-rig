@@ -1,5 +1,4 @@
-// ! Win32 calls behind a shutdown request. They stay apart from the `Power` impl so another
-// ! platform's backend can sit beside them.
+// ! Win32 calls behind a shutdown request, apart from the `Power` impl.
 use windows::{
     Win32::{
         Foundation::{CloseHandle, ERROR_NOT_ALL_ASSIGNED, GetLastError, HANDLE},

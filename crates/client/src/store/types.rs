@@ -15,10 +15,18 @@ use zeroize::Zeroize;
 pub struct Store {
     pub(super) directory: PathBuf,
     pub(super) platform: Arc<dyn Platform>,
-    pub(super) pcs: Mutex<Vec<PcConfig>>,
-    /// Counts changes to `pcs` made by this store's own saves, so a read that
+    pub(super) cache: Mutex<Saved>,
+    /// Counts changes to `cache` made by this store's own saves, so a read that
     /// started before one doesn't replace it with an older answer.
     pub(super) saves: AtomicU64,
+}
+
+/// What the settings file holds: the PCs and whether one was ever saved.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub(super) struct Saved {
+    pub(super) pcs: Vec<PcConfig>,
+    /// Stays true once a PC was saved, even after every PC is deleted.
+    pub(super) setup_seen: bool,
 }
 
 /// The paired host's identity and this client's credential for it.
@@ -88,6 +96,9 @@ pub struct PcChanges {
 pub(super) struct StoredDocument {
     pub(super) schema_version: u64,
     pub(super) pcs: Vec<StoredPc>,
+    /// Left out of the file while false, so a file without it stays as it is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) setup_seen: bool,
 }
 
 #[derive(Deserialize, Serialize)]

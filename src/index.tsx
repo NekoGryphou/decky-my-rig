@@ -9,7 +9,7 @@ import { SETTINGS_ROUTE, SETTINGS_EDITOR_ROUTE } from "./shared/routes.consts";
 import { TitleView } from "./shared/title.view";
 export default definePlugin(() => {
   powerService.start();
-  routerHook.addRoute(SETTINGS_ROUTE, SettingsPage, { exact: true });
+  routerHook.addRoute(SETTINGS_ROUTE, SettingsPage, { exact: false });
   routerHook.addRoute(SETTINGS_EDITOR_ROUTE, SettingsEditorPage, {
     exact: true,
   });

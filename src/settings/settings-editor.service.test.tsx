@@ -57,7 +57,7 @@ function submitCode() {
 async function paired() {
   await openCodeModal();
   submitCode();
-  await screen.findByLabelText("PC name");
+  await screen.findByLabelText("Rig name");
 }
 
 describe("editor state read by callbacks that outlive a render", () => {
@@ -92,20 +92,20 @@ describe("cancelling a pairing draft", () => {
   it("shows a failed cancel when pairing again", async () => {
     render(<SettingsEditorPage />);
     await paired();
-    mocks.cancel.mockRejectedValue(backendError("PC is unreachable."));
+    mocks.cancel.mockRejectedValue(backendError("Rig is unreachable."));
     fireEvent.click(screen.getByRole("button", { name: "Pair again" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "PC is unreachable.",
+      "Rig is unreachable.",
     );
   });
 
   it("tells the user about a failed cancel when the editor is left", async () => {
     render(<SettingsEditorPage />);
     await paired();
-    mocks.cancel.mockRejectedValue(backendError("PC is unreachable."));
+    mocks.cancel.mockRejectedValue(backendError("Rig is unreachable."));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(1));
-    expect(mocks.toast.mock.calls[0]?.[0].body).toBe("PC is unreachable.");
+    expect(mocks.toast.mock.calls[0]?.[0].body).toBe("Rig is unreachable.");
   });
 });
 
@@ -114,13 +114,13 @@ describe("editor rendering", () => {
     render(<SettingsEditorPage />);
     await paired();
     mocks.fieldRender.mockClear();
-    type("PC name", "My PC");
+    type("Rig name", "My PC");
     const rendered = new Set(
       mocks.fieldRender.mock.calls.map(
         ([label]) =>
           (label as ReactElement<{ children: string }>).props.children,
       ),
     );
-    expect([...rendered]).toEqual(["PC name"]);
+    expect([...rendered]).toEqual(["Rig name"]);
   });
 });

@@ -38,9 +38,9 @@ fn opening_tells_a_permission_problem_from_an_unreadable_file() {
     for (index, message) in all.iter().enumerate() {
         assert!(!all[..index].contains(message), "{index}: {message}");
     }
-    assert_eq!(oversized, "PC configuration exceeds the storage limit.");
+    assert_eq!(oversized, "Rig configuration exceeds the storage limit.");
     assert_eq!(
         corrupt,
-        "Cannot load PC configuration; existing data was not reset."
+        "Cannot load rig configuration; existing data was not reset."
     );
 }

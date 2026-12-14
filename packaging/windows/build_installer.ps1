@@ -34,7 +34,7 @@ foreach ($name in $binaries) {
 }
 
 & dotnet publish $appProject --no-restore --nologo -m:1 -c Release -r $runtime `
-    "-p:Platform=$platform" -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true `
+    "-p:Platform=$platform" "-p:Version=$version" -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true `
     -p:SelfContained=true -o $appOutput
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $appOutput 'MyRigConfig.exe'))) {
     throw 'The WinUI app publish failed.'

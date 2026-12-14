@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Writes the release version from the tag into the manifests. Only a tag build
-# (vX.Y.Z) changes anything; any other build keeps the 0.0.0 placeholder.
+# - Writes the release version from the tag into the manifests. Only a tag build
+#   (vX.Y.Z) changes anything; any other build keeps the 0.0.0 placeholder.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -40,14 +40,14 @@ rewrite("Cargo.toml", r'^version = "[^"]*"', f'version = "{version}"')
 rewrite("package.json", r'"version": "[^"]*"', f'"version": "{version}"')
 rewrite("apps/windows-app/Directory.Build.props", r"<Version>[^<]*</Version>", f"<Version>{version}</Version>")
 
-# Workspace members are the lock entries without a source (registry or git).
+# - Workspace members are the lock entries without a source (registry or git).
 lock = read("Cargo.lock")
 lock, n = re.subn(r'(name = "[^"]+"\nversion = )"[^"]*"(\n(?!source = ))', rf'\g<1>"{version}"\g<2>', lock)
 if n == 0:
     raise SystemExit("Cargo.lock: no workspace packages found")
 write("Cargo.lock", lock)
 
-# The fuzz workspace pins the same packages, but its own crate keeps its version.
+# - The fuzz workspace pins the same packages, but its own crate keeps its version.
 fuzz = read("fuzz/Cargo.lock")
 fuzz, n = re.subn(r'(name = "myrig(?!-fuzz")[^"]*"\nversion = )"[^"]*"(\n(?!source = ))', rf'\g<1>"{version}"\g<2>', fuzz)
 if n == 0:

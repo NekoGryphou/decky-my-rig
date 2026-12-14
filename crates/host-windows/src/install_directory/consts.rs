@@ -5,15 +5,15 @@ pub(super) const DATA_FAILURE: &str =
 pub(super) const TRUSTED_OWNERS: &[&str] = &[
     "S-1-5-18",
     "S-1-5-32-544",
-    // NT SERVICE\TrustedInstaller, which owns the Windows-managed program folders.
+    // - NT SERVICE\TrustedInstaller, which owns the Windows-managed program folders.
     "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
-    // NT SERVICE\MyRigHost, which owns the data folders the service writes to.
+    // - NT SERVICE\MyRigHost, which owns the data folders the service writes to.
     "S-1-5-80-1141499660-3876455147-362637617-4292076426-725672618",
 ];
 pub(super) const CREATOR_OWNER: &str = "S-1-3-0";
-// LocalService is the default owner of files the service writes. Its owner
-// can change the ACL only if no OWNER RIGHTS entry limits it, so that entry is
-// what makes this owner trusted.
+// ? LocalService is the default owner of files the service writes. Its owner
+// ? can change the ACL only if no OWNER RIGHTS entry limits it, so that entry is
+// ? what makes this owner trusted.
 pub(super) const LOCAL_SERVICE: &str = "S-1-5-19";
 pub(super) const OWNER_RIGHTS: &str = "S-1-3-4";
 // - Write, append, EA and attribute writes, delete, delete-child, DACL and owner

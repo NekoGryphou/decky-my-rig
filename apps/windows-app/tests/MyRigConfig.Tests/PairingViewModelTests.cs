@@ -182,7 +182,7 @@ public sealed class PairingViewModelTests
         var creating = model.CreateCodeAsync(CancellationToken.None);
         await entered.Task;
         await model.CloseAsync();
-        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => creating);
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => creating);
         Assert.AreEqual("", model.CodeText);
         Assert.IsFalse(peer.Host.IsInteracting);
         Assert.AreEqual("close_pairing", peer.Requests.Last().GetProperty("operation").GetString());
@@ -219,7 +219,7 @@ public sealed class PairingViewModelTests
         using var cancelled = new CancellationTokenSource();
         var waiting = peer.Host.BeginInteractionAsync(cancelled.Token);
         cancelled.Cancel();
-        try { await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => waiting); }
+        try { await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => waiting); }
         finally { release.TrySetResult(); await refresh; }
         Assert.AreEqual(peer.HostId, await peer.Host.BeginInteractionAsync(CancellationToken.None));
         peer.Host.EndInteraction();
@@ -278,7 +278,7 @@ public sealed class PairingViewModelTests
         finally
         {
             cancelled.Cancel();
-            await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => changing);
+            await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => changing);
             release.TrySetResult();
             await quiet;
         }

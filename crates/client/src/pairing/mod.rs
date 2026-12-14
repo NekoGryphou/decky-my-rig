@@ -10,9 +10,9 @@ pub(crate) use consts::CREDENTIAL_BUDGET;
 pub(crate) use service::pair_tracked;
 pub use service::{pair, request_code, revoke};
 pub use types::Paired;
-pub use utils::device_name;
 #[cfg(test)]
 pub(crate) use utils::device_name_from;
+pub use utils::{device_name, is_unreachable};
 
 #[cfg(test)]
 mod fixtures;

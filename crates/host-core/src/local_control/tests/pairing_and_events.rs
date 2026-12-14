@@ -177,7 +177,8 @@ async fn event_cursor_ahead_of_restarted_host_returns_without_long_polling() {
             ),
         )
         .await;
-        host.events().close(); // Release a failed waiter before the runtime joins it.
+        // - Release a failed waiter before the runtime joins it.
+        host.events().close();
         let reply: serde_json::Value =
             serde_json::from_slice(&result.expect("reset must return immediately")).unwrap();
         assert_eq!(reply["baseline_sequence"], if populated { 1 } else { 0 });

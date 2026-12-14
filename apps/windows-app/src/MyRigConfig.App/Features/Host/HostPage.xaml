@@ -8,13 +8,78 @@
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded">
 
+    <Page.Resources>
+        <!--  ? The whole row copies, with the copy icon where the other rows have their chevron, so the values line up  -->
+        <DataTemplate x:Key="AddressItemTemplate" x:DataType="local:HostAddressRow">
+            <local:InvokableSettingsCard
+                AutomationProperties.AutomationId="{x:Bind CopyAutomationId, Mode=OneTime}"
+                AutomationProperties.Name="{x:Bind CopyLabel, Mode=OneTime}"
+                ActionIconToolTip="{x:Bind CopyLabel, Mode=OneTime}"
+                Command="{x:Bind CopyCommand}"
+                Header="{x:Bind Header, Mode=OneTime}"
+                IsClickEnabled="True">
+                <local:InvokableSettingsCard.ActionIcon>
+                    <FontIcon Glyph="&#xE8C8;" />
+                </local:InvokableSettingsCard.ActionIcon>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Style="{StaticResource SecondaryTextBlockStyle}"
+                    Text="{x:Bind Value, Mode=OneTime}" />
+            </local:InvokableSettingsCard>
+        </DataTemplate>
+        <DataTemplate x:Key="PortItemTemplate" x:DataType="local:HostPortItem">
+            <local:InvokableSettingsCard
+                AutomationProperties.AutomationId="PortCard"
+                AutomationProperties.Name="{x:Bind Model.PortAccessibleName, Mode=OneWay}"
+                Command="{x:Bind Model.ChangePortCommand}"
+                Header="{x:Bind local:HostMessages.PortLabel, Mode=OneTime}"
+                IsClickEnabled="True"
+                IsEnabled="{x:Bind Model.CanChangePort, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Bind Model.PortConflictText, Mode=OneWay}"
+                        FontSize="14"
+                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                        Glyph="&#xE7BA;"
+                        ToolTipService.ToolTip="{x:Bind Model.PortConflictText, Mode=OneWay}"
+                        Visibility="{x:Bind Model.HasPortConflict, Mode=OneWay}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="HostPort"
+                        Style="{StaticResource SecondaryTextBlockStyle}"
+                        Text="{x:Bind Model.Port, Mode=OneWay}" />
+                </StackPanel>
+            </local:InvokableSettingsCard>
+        </DataTemplate>
+        <DataTemplate x:Key="TestModeItemTemplate" x:DataType="local:HostTestModeItem">
+            <toolkit:SettingsCard Header="{x:Bind local:HostMessages.TestModeLabel, Mode=OneTime}">
+                <ToggleSwitch
+                    AutomationProperties.AutomationId="TestModeSwitch"
+                    AutomationProperties.Name="{x:Bind local:HostMessages.TestModeLabel, Mode=OneTime}"
+                    IsEnabled="{x:Bind Model.CanManage, Mode=OneWay}"
+                    IsOn="{x:Bind Model.TestModeOn, Mode=OneWay}"
+                    OffContent="{x:Bind local:HostMessages.Off, Mode=OneTime}"
+                    OnContent="{x:Bind local:HostMessages.On, Mode=OneTime}"
+                    Toggled="TestMode_Toggled" />
+            </toolkit:SettingsCard>
+        </DataTemplate>
+        <local:HostServiceItemSelector
+            x:Key="ServiceItemSelector"
+            Address="{StaticResource AddressItemTemplate}"
+            Port="{StaticResource PortItemTemplate}"
+            TestMode="{StaticResource TestModeItemTemplate}" />
+    </Page.Resources>
+
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel
+            x:Name="PageContent"
+            VerticalAlignment="Top"
             MaxWidth="{StaticResource PageContentMaxWidth}"
             Padding="{StaticResource PageContentPadding}"
             Spacing="{StaticResource SettingsCardSpacing}">
 
-            <!--  Only when something needs attention; results of actions are closable  -->
+            <!--  - Only when something needs attention; results of actions are closable  -->
             <InfoBar
                 AutomationProperties.AutomationId="StatusNotice"
                 IsClosable="False"
@@ -24,10 +89,11 @@
                 Title="{x:Bind ViewModel.NoticeTitle, Mode=OneWay}">
                 <InfoBar.ActionButton>
                     <Button
-                        AutomationProperties.AutomationId="NoticeStartButton"
-                        Command="{x:Bind ViewModel.StartServiceCommand}"
-                        Content="{x:Bind local:HostMessages.StartAction, Mode=OneTime}"
-                        Visibility="{x:Bind ViewModel.ShowStartButton, Mode=OneWay}" />
+                        HorizontalAlignment="Right"
+                        AutomationProperties.AutomationId="NoticeTurnOffButton"
+                        Command="{x:Bind ViewModel.TurnOffTestModeCommand}"
+                        Content="{x:Bind local:HostMessages.TurnOffAction, Mode=OneTime}"
+                        Visibility="{x:Bind ViewModel.NoticeOffersTestModeOff, Mode=OneWay}" />
                 </InfoBar.ActionButton>
             </InfoBar>
             <InfoBar
@@ -36,8 +102,73 @@
                 Message="{x:Bind ViewModel.FeedbackMessage, Mode=OneWay}"
                 Severity="{x:Bind local:HostPageHelpers.ToSeverity(ViewModel.FeedbackSeverity), Mode=OneWay}" />
 
-            <!--  Paired devices  -->
             <Grid Margin="{StaticResource FirstSectionHeaderMargin}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="{x:Bind local:HostMessages.ServiceHeader, Mode=OneTime}" />
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        AutomationProperties.AutomationId="StartServiceButton"
+                        Command="{x:Bind ViewModel.StartServiceCommand}"
+                        Content="{x:Bind local:HostMessages.StartAction, Mode=OneTime}"
+                        Visibility="{x:Bind ViewModel.ShowStartButton, Mode=OneWay}" />
+                    <Button
+                        AutomationProperties.AutomationId="RestartServiceButton"
+                        AutomationProperties.Name="{x:Bind local:HostMessages.RestartAction, Mode=OneTime}"
+                        Command="{x:Bind ViewModel.RestartServiceCommand}"
+                        Visibility="{x:Bind ViewModel.ShowRestartButton, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                            <TextBlock Text="{x:Bind local:HostMessages.RestartAction, Mode=OneTime}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <toolkit:SettingsExpander
+                AutomationProperties.AutomationId="ServiceExpander"
+                Description="{x:Bind ViewModel.MainAddress, Mode=OneWay}"
+                Header="{x:Bind local:HostMessages.StatusLabel, Mode=OneTime}"
+                ItemTemplate="{StaticResource ServiceItemSelector}"
+                ItemsSource="{x:Bind ViewModel.ServiceItems, Mode=OneTime}">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE770;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <StackPanel
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <FontIcon
+                        FontSize="14"
+                        Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                        Glyph="&#xE73E;"
+                        Visibility="{x:Bind ViewModel.IsServiceRunning, Mode=OneWay}" />
+                    <FontIcon
+                        FontSize="14"
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                        Glyph="&#xE711;"
+                        Visibility="{x:Bind ViewModel.IsServiceDown, Mode=OneWay}" />
+                    <ProgressRing
+                        Width="14"
+                        Height="14"
+                        IsActive="{x:Bind ViewModel.IsServicePending, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsServicePending, Mode=OneWay}" />
+                    <TextBlock
+                        AutomationProperties.AutomationId="ServiceStatus"
+                        Style="{StaticResource SecondaryTextBlockStyle}"
+                        Text="{x:Bind ViewModel.ServiceStatusText, Mode=OneWay}" />
+                </StackPanel>
+            </toolkit:SettingsExpander>
+
+            <Grid Margin="{StaticResource SectionHeaderMargin}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -115,91 +246,38 @@
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
 
-            <!--  Service  -->
             <TextBlock
                 AutomationProperties.HeadingLevel="Level2"
                 Style="{StaticResource SectionHeaderTextBlockStyle}"
-                Text="{x:Bind local:HostMessages.ServiceHeader, Mode=OneTime}" />
-            <toolkit:SettingsCard Header="{x:Bind local:HostMessages.StatusLabel, Mode=OneTime}">
-                <toolkit:SettingsCard.HeaderIcon>
-                    <FontIcon Glyph="&#xE770;" />
-                </toolkit:SettingsCard.HeaderIcon>
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <StackPanel
-                        VerticalAlignment="Center"
-                        Orientation="Horizontal"
-                        Spacing="8">
-                        <FontIcon
-                            FontSize="14"
-                            Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                            Glyph="&#xE73E;"
-                            Visibility="{x:Bind ViewModel.IsServiceRunning, Mode=OneWay}" />
-                        <FontIcon
-                            FontSize="14"
-                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                            Glyph="&#xE711;"
-                            Visibility="{x:Bind ViewModel.IsServiceDown, Mode=OneWay}" />
-                        <ProgressRing
-                            Width="14"
-                            Height="14"
-                            IsActive="{x:Bind ViewModel.IsServicePending, Mode=OneWay}"
-                            Visibility="{x:Bind ViewModel.IsServicePending, Mode=OneWay}" />
-                        <TextBlock
-                            AutomationProperties.AutomationId="ServiceStatus"
-                            Style="{StaticResource SecondaryTextBlockStyle}"
-                            Text="{x:Bind ViewModel.ServiceStatusText, Mode=OneWay}" />
-                    </StackPanel>
-                    <Button
-                        AutomationProperties.AutomationId="StartServiceButton"
-                        Command="{x:Bind ViewModel.StartServiceCommand}"
-                        Content="{x:Bind local:HostMessages.StartAction, Mode=OneTime}"
-                        Visibility="{x:Bind ViewModel.ShowStartButton, Mode=OneWay}" />
-                    <Button
-                        AutomationProperties.AutomationId="RestartServiceButton"
-                        Command="{x:Bind ViewModel.RestartServiceCommand}"
-                        Content="{x:Bind local:HostMessages.RestartAction, Mode=OneTime}"
-                        Visibility="{x:Bind ViewModel.ShowRestartButton, Mode=OneWay}" />
-                </StackPanel>
-            </toolkit:SettingsCard>
-            <local:InvokableSettingsCard
-                AutomationProperties.AutomationId="PortCard"
-                AutomationProperties.Name="{x:Bind ViewModel.PortAccessibleName, Mode=OneWay}"
-                Command="{x:Bind ViewModel.ChangePortCommand}"
-                Header="{x:Bind local:HostMessages.PortLabel, Mode=OneTime}"
-                IsClickEnabled="True"
-                IsEnabled="{x:Bind ViewModel.CanChangePort, Mode=OneWay}">
-                <local:InvokableSettingsCard.HeaderIcon>
-                    <FontIcon Glyph="&#xE968;" />
-                </local:InvokableSettingsCard.HeaderIcon>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon
-                        VerticalAlignment="Center"
-                        AutomationProperties.Name="{x:Bind ViewModel.PortConflictText, Mode=OneWay}"
-                        FontSize="14"
-                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                        Glyph="&#xE7BA;"
-                        ToolTipService.ToolTip="{x:Bind ViewModel.PortConflictText, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.HasPortConflict, Mode=OneWay}" />
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        AutomationProperties.AutomationId="HostPort"
-                        Style="{StaticResource SecondaryTextBlockStyle}"
-                        Text="{x:Bind ViewModel.Port, Mode=OneWay}" />
-                </StackPanel>
-            </local:InvokableSettingsCard>
-            <toolkit:SettingsCard Header="{x:Bind local:HostMessages.TestModeLabel, Mode=OneTime}">
-                <toolkit:SettingsCard.HeaderIcon>
-                    <FontIcon Glyph="&#xEBE8;" />
-                </toolkit:SettingsCard.HeaderIcon>
-                <ToggleSwitch
-                    AutomationProperties.AutomationId="TestModeSwitch"
-                    AutomationProperties.Name="{x:Bind local:HostMessages.TestModeLabel, Mode=OneTime}"
-                    IsEnabled="{x:Bind ViewModel.CanManage, Mode=OneWay}"
-                    IsOn="{x:Bind ViewModel.TestModeOn, Mode=OneWay}"
-                    OffContent="{x:Bind local:HostMessages.Off, Mode=OneTime}"
-                    OnContent="{x:Bind local:HostMessages.On, Mode=OneTime}"
-                    Toggled="TestMode_Toggled" />
-            </toolkit:SettingsCard>
+                Text="{x:Bind local:HostMessages.AboutHeader, Mode=OneTime}" />
+            <toolkit:SettingsExpander
+                AutomationProperties.AutomationId="AboutExpander"
+                Description="{x:Bind ViewModel.VersionText, Mode=OneTime}"
+                Header="{x:Bind local:HostMessages.AppName, Mode=OneTime}"
+                IsExpanded="True">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE9CE;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard Header="{x:Bind local:HostMessages.SourceCodeLabel, Mode=OneTime}">
+                        <HyperlinkButton AutomationProperties.AutomationId="SourceCodeLink" NavigateUri="https://github.com/NekoGryphou/decky-my-rig">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon
+                                    Width="16"
+                                    Height="16"
+                                    Data="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+                                <TextBlock Text="{x:Bind local:HostMessages.SourceCodeLink, Mode=OneTime}" />
+                            </StackPanel>
+                        </HyperlinkButton>
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="{x:Bind local:HostMessages.MadeByLabel, Mode=OneTime}">
+                        <HyperlinkButton
+                            AutomationProperties.AutomationId="AuthorLink"
+                            Content="{x:Bind local:HostMessages.AuthorName, Mode=OneTime}"
+                            NavigateUri="https://github.com/NekoGryphou" />
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
         </StackPanel>
     </ScrollViewer>
 </Page>

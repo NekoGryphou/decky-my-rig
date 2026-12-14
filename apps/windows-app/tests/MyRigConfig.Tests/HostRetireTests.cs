@@ -74,7 +74,7 @@ public sealed class HostRetireTests
         await sending.Task;
         await model.RetireAsync();
         opening.Cancel();
-        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => open);
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => open);
         Assert.AreEqual(1, operations.Count(o => o == "close_pairing"));
     }
 

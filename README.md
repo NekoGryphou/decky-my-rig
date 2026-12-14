@@ -13,19 +13,21 @@ flowchart LR
     cli["myrig CLI"] --> agent
     agent -- "pinned TLS" --> service["myrig-service<br/>(host service)"]
     agent -- "Wake-on-LAN" --> pc["host PC"]
-    app["My Rig app"] -- "control pipe" --> service
+    app["My Rig Host app"] -- "control pipe" --> service
     hostcli["myrig-host"] -- "control pipe" --> service
     notifier["myrig-notifier"] -- "control pipe" --> service
 ```
 
 ## Install
 
-Everything is on the [releases](../../releases) page.
+Everything is on the [releases](../../releases) page. The download page,
+`https://nekogryphou.github.io/decky-my-rig/?v=<version>`, offers the right file
+for your system.
 
 ### On the PC
 
 Run `myrig-app-v<version>-<arch>-windows.exe`. It asks for admin rights once,
-then installs the My Rig app, the background service, its firewall rule and
+then installs the My Rig Host app, the background service, its firewall rule and
 the notifier.
 
 Reinstalling or upgrading keeps your paired devices. When you uninstall, you
@@ -36,9 +38,9 @@ choose whether to keep them.
 Get `myrig-plugin-v<version>.zip`, then in Decky Loader open
 **Settings → Developer**, pick **Install plugin from ZIP** and select the file.
 
-Updating or reinstalling keeps your saved PCs. Uninstalling leaves them in
+Updating or reinstalling keeps your saved rigs. Uninstalling leaves them in
 `~/homebrew/settings/DeckyMyRig`; delete that folder to remove them, and
-remove the device in My Rig on the PC.
+remove the device in My Rig Host on the rig.
 
 ### The command line
 
@@ -62,12 +64,17 @@ matches the device. On any other device the plugin can't run.
 
 ### From the Deck
 
-Open **Quick Access → Decky My Rig**, go to **Settings → Add PC** and type the
-eight-digit code your PC shows.
+Open **Quick Access → Decky My Rig** and its settings (the cog). The
+**Quickstart** page walks through setup: choose **Add Rig**, enter the address
+and port that My Rig Host shows under **Service**, then type the eight-digit
+code the rig shows in a Windows notification.
+
+Waking needs Wake-on-LAN turned on in the rig's BIOS or UEFI and on its
+network adapter in Windows.
 
 ### With `myrig`
 
-Pair with a PC:
+Pair with a rig:
 
 ```bash
 myrig pair HOST [--port PORT]
@@ -77,16 +84,16 @@ Then:
 
 | Command | What it does |
 | --- | --- |
-| `myrig list` | List saved PCs |
-| `myrig status [NAME]` | Show whether a PC is on |
-| `myrig wake NAME` | Wake a PC |
-| `myrig stop NAME [--yes]` | Shut a PC down |
-| `myrig rename NAME NEW_NAME` | Rename a saved PC |
-| `myrig remove NAME [--yes]` | Forget a saved PC |
+| `myrig list` | List saved rigs |
+| `myrig status [NAME]` | Show whether a rig is on |
+| `myrig wake NAME` | Wake a rig |
+| `myrig stop NAME [--yes]` | Shut a rig down |
+| `myrig rename NAME NEW_NAME` | Rename a saved rig |
+| `myrig remove NAME [--yes]` | Forget a saved rig |
 
-`NAME` is a saved PC's name or its ID.
+`NAME` is a saved rig's name or its ID.
 
-Saved PCs live in `$XDG_CONFIG_HOME/decky-my-rig` on Linux (when
+Saved rigs live in `$XDG_CONFIG_HOME/decky-my-rig` on Linux (when
 `XDG_CONFIG_HOME` is an absolute path, `~/.config/decky-my-rig` otherwise)
 and in `%LOCALAPPDATA%\decky-my-rig` on Windows.
 
@@ -95,7 +102,7 @@ and in `%LOCALAPPDATA%\decky-my-rig` on Windows.
 | `0` | Done |
 | `1` | Refused or failed |
 | `2` | Wrong usage |
-| `3` | PC unreachable |
+| `3` | Rig unreachable |
 
 ### On the PC with `myrig-host`
 
@@ -193,6 +200,9 @@ cargo xtask plugin
 pnpm test
 pnpm run build
 pnpm run lint
+# The download page: live preview, and the files GitHub Pages serves
+pnpm run dev:download-page
+pnpm run build:download-page
 
 # The plugin's Python, and the integration tests
 PYTHONPATH=py_modules MYRIG_BINARY=out/cargo/debug/myrig \
@@ -229,7 +239,8 @@ On Windows, in PowerShell:
 - OS-specific code (`cfg(...)`, `target_os`) belongs in the platform crates
   only (`crates/host-windows`, `crates/client-linux`, `crates/client-windows`)
   and in `main.rs` files.
-- `VERSION` holds the version, and the plugin's `package.json` must match it.
+- The manifests keep the version `0.0.0`. A release build writes the tag's
+  version into them with `tools/set_version.sh`.
 - `fuzz/Cargo.lock` follows `Cargo.lock` (`tools/check_linux.sh` checks it).
   After you change `Cargo.lock`, run
   `cp Cargo.lock fuzz/ && (cd fuzz && cargo metadata --format-version 1 >/dev/null)`.
@@ -253,12 +264,12 @@ On Windows, in PowerShell:
 Push a version tag from a commit on `main`:
 
 ```bash
-git tag "v$(cat VERSION)"
-git push origin "v$(cat VERSION)"
+git tag v1.2.3
+git push origin v1.2.3
 ```
 
-`release.yml` checks that the tag matches `VERSION` and that the commit is on
-`main`, runs CI again, then publishes the files. The release notes list their
+`release.yml` checks that the tag is `vX.Y.Z` and that the commit is on
+`main`, runs CI again with that version, then publishes the files. The release notes list their
 SHA-256 checksums, and each file has a build attestation you can check with
 `gh attestation verify <file> -R <owner>/<repo>`.
 

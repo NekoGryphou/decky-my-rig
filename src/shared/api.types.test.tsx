@@ -3,6 +3,7 @@ import deleteResult from "../../tests/fixtures/plugin-api/delete-result.json";
 import pairingDraft from "../../tests/fixtures/plugin-api/pairing-draft.json";
 import pairingDraftNoMac from "../../tests/fixtures/plugin-api/pairing-draft-no-mac.json";
 import pcSettings from "../../tests/fixtures/plugin-api/pc-settings.json";
+import savedSettings from "../../tests/fixtures/plugin-api/saved-settings.json";
 import snapshotFrame from "../../tests/fixtures/plugin-api/snapshot-frame.json";
 import snapshotFrameClosed from "../../tests/fixtures/plugin-api/snapshot-frame-closed.json";
 import type {
@@ -10,6 +11,7 @@ import type {
   PairingDraftResult,
   PcSettings,
   PcSnapshot,
+  SavedSettings,
   SnapshotFrame,
 } from "./api.types";
 
@@ -45,6 +47,10 @@ const PC_SETTINGS: Shape<PcSettings> = {
   port: "number",
   mac: "string",
 };
+const SAVED_SETTINGS: Shape<SavedSettings> = {
+  pcs: "array",
+  setup_seen: "boolean",
+};
 const PAIRING_DRAFT: Shape<PairingDraftResult> = {
   draft_id: "string",
   name: "string",
@@ -55,6 +61,7 @@ const DELETE_RESULT: Shape<DeleteResult> = { unpaired: "boolean" };
 
 const FIXTURES: Record<string, Record<string, unknown>> = {
   "pc-settings": pcSettings,
+  "saved-settings": savedSettings,
   "pairing-draft": pairingDraft,
   "pairing-draft-no-mac": pairingDraftNoMac,
   "delete-result": deleteResult,
@@ -91,6 +98,7 @@ function problems(value: Record<string, unknown>, shape: object): string[] {
 describe("backend payloads", () => {
   it.each([
     ["pc-settings", PC_SETTINGS],
+    ["saved-settings", SAVED_SETTINGS],
     ["pairing-draft", PAIRING_DRAFT],
     ["pairing-draft-no-mac", PAIRING_DRAFT],
     ["delete-result", DELETE_RESULT],
@@ -109,6 +117,12 @@ describe("backend payloads", () => {
       undefined,
       "authentication",
     ]);
+  });
+
+  it("matches every PC of the saved settings", () => {
+    const saved = fixture("saved-settings");
+    for (const pc of saved.pcs as Record<string, unknown>[])
+      expect(problems(pc, PC_SETTINGS)).toEqual([]);
   });
 
   it("detects a field of the wrong type", () => {

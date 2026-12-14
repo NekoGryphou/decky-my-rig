@@ -1,8 +1,9 @@
 use super::{
     consts::{OK, REFUSED, SHUTDOWN_BOUND, UNREACHABLE, USAGE},
     messages::{
-        CANCELLED, CODE_PROMPT, IDENTITY_CHANGED, INCOMPATIBLE, MAC_PROMPT, NO_PCS, NOT_PAIRED,
-        OFFLINE, ONLINE, SHUTTING_DOWN, UNREACHABLE_PREFIX, USAGE_TEXT,
+        CANCELLED, CODE_PROMPT, IDENTITY_CHANGED, INCOMPATIBLE, MAC_PROMPT, NO_RIGS, NOT_PAIRED,
+        OFFLINE, ONLINE, SHUTTING_DOWN, USAGE_TEXT, remove_question, removed, renamed_to,
+        shutting_down, stop_question, test_shutdown, wake_failed, wake_sent,
     },
     types::{Command, Failure, Terminal},
     utils::{parse, refused, resolve, stop_runtime},
@@ -12,7 +13,7 @@ use crate::{
     host_client::{HostClient, HostError},
     mac_detection::detect_mac,
     network::wake,
-    pairing::{Paired, device_name, pair, request_code, revoke},
+    pairing::{Paired, device_name, is_unreachable, pair, request_code, revoke},
     platform::Platform,
     shared::{PublicError, normalize_host, normalize_mac, normalize_port},
     store::{PcChanges, PcConfig, PcInput, Store},
@@ -143,21 +144,18 @@ impl Session<'_> {
                 let pc = resolve(&pcs, &name)?;
                 wake(self.platform.as_ref(), &pc.mac, pc.host)
                     .await
-                    .map_err(|error| refused(format!("Wake-on-LAN failed: {error}")))?;
-                self.say(&format!("Wake-on-LAN packet sent to {}.", pc.name));
+                    .map_err(|error| refused(wake_failed(&error)))?;
+                self.say(&wake_sent(&pc.name));
                 Ok(())
             }
             Command::Stop { name, yes } => {
                 let pc = resolve(&pcs, &name)?;
-                self.confirm(&format!("Shut down {}?", pc.name), yes)?;
+                self.confirm(&stop_question(&pc.name), yes)?;
                 match HostClient::for_pc(&pc).shutdown(Uuid::new_v4()).await {
                     Ok(result) if result.test => {
-                        self.say(&format!(
-                            "Test shutdown received by {}; test mode keeps the PC on.",
-                            pc.name
-                        ));
+                        self.say(&test_shutdown(&pc.name));
                     }
-                    Ok(_) => self.say(&format!("{} is shutting down.", pc.name)),
+                    Ok(_) => self.say(&shutting_down(&pc.name)),
                     Err(error @ (HostError::Connection | HostError::Timeout)) => {
                         return Err(Failure {
                             code: UNREACHABLE,
@@ -184,18 +182,15 @@ impl Session<'_> {
                 let renamed = store
                     .update(pc.id, changes)
                     .map_err(|error| refused(error.0))?;
-                self.say(&format!("Renamed {} to {}.", pc.name, renamed.name));
+                self.say(&renamed_to(&pc.name, &renamed.name));
                 Ok(())
             }
             Command::Remove { name, yes } => {
                 let pc = resolve(&pcs, &name)?;
-                self.confirm(&format!("Remove {}?", pc.name), yes)?;
+                self.confirm(&remove_question(&pc.name), yes)?;
                 store.delete(pc.id).map_err(|error| refused(error.0))?;
-                let forgot = match HostClient::for_pc(&pc).unpair().await {
-                    Ok(()) => "The PC forgot this device.",
-                    Err(_) => "The PC did not answer; remove this device in My Rig on the PC.",
-                };
-                self.say(&format!("Removed {}. {forgot}", pc.name));
+                let forgot = HostClient::for_pc(&pc).unpair().await.is_ok();
+                self.say(&removed(&pc.name, forgot));
                 Ok(())
             }
             Command::Agent { .. } => Err(Failure {
@@ -207,7 +202,7 @@ impl Session<'_> {
 
     fn list(&mut self, pcs: &[PcConfig]) -> Result<(), Failure> {
         if pcs.is_empty() {
-            self.say(NO_PCS);
+            self.say(NO_RIGS);
         }
         for pc in pcs {
             self.say(&format!(
@@ -343,7 +338,7 @@ fn describe(status: Result<(Uuid, HostState), HostError>, pc: &PcConfig) -> &'st
 }
 
 fn pairing_failure(error: PublicError) -> Failure {
-    let code = if error.0.starts_with(UNREACHABLE_PREFIX) {
+    let code = if is_unreachable(&error) {
         UNREACHABLE
     } else {
         REFUSED

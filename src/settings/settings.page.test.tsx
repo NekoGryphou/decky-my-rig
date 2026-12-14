@@ -25,7 +25,12 @@ import { powerService } from "../power/power.service";
 import { SettingsPage } from "./settings.page";
 import { SettingsEditorPage } from "./settings-editor.page";
 import { EditorNavigation } from "../shared/navigation.service";
-import { SETTINGS_EDITOR_ROUTE } from "../shared/routes.consts";
+import {
+  SETTINGS_CREDITS_ROUTE,
+  SETTINGS_EDITOR_ROUTE,
+  SETTINGS_QUICKSTART_ROUTE,
+  SETTINGS_RIGS_ROUTE,
+} from "../shared/routes.consts";
 import {
   TOKEN,
   deferred,
@@ -79,9 +84,9 @@ describe("Settings list", () => {
     mocks.settings.mockRejectedValueOnce(new Error("backend reloading"));
     render(<SettingsPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not update PC settings.",
+      "Could not update rig settings.",
     );
-    mocks.settings.mockResolvedValue([pc]);
+    mocks.settings.mockResolvedValue({ pcs: [pc], setup_seen: true });
     act(show);
     await screen.findByRole("button", { name: `Edit ${pc.name}` });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -89,7 +94,7 @@ describe("Settings list", () => {
   });
 
   it("refreshes only the status text when the power state changes", async () => {
-    mocks.settings.mockResolvedValue([pc]);
+    mocks.settings.mockResolvedValue({ pcs: [pc], setup_seen: true });
     powerService.start();
     await emitPowerSnapshot([{ id: pc.id, name: pc.name, state: "online" }]);
     render(<SettingsPage />);
@@ -98,6 +103,38 @@ describe("Settings list", () => {
     await emitPowerSnapshot([{ id: pc.id, name: pc.name, state: "offline" }]);
     expect(screen.getByText(`Offline · ${pc.host}`)).toBeInTheDocument();
     expect(mocks.fieldRender).not.toHaveBeenCalled();
+  });
+});
+
+describe("Settings sidebar", () => {
+  const selected = () =>
+    screen.getByRole("tab", { selected: true }).textContent;
+
+  it("shows the Quickstart on its route", async () => {
+    mocks.pathname = SETTINGS_QUICKSTART_ROUTE;
+    render(<SettingsPage />);
+    await screen.findByText("Set up");
+    expect(selected()).toBe("Quickstart");
+  });
+  it("shows Rigs on the pcs route", async () => {
+    mocks.pathname = SETTINGS_RIGS_ROUTE;
+    mocks.settings.mockResolvedValue({ pcs: [pc], setup_seen: true });
+    render(<SettingsPage />);
+    await screen.findByRole("button", { name: `Edit ${pc.name}` });
+    expect(selected()).toBe("Rigs");
+  });
+  it("shows the Credits on their route", async () => {
+    mocks.pathname = SETTINGS_CREDITS_ROUTE;
+    render(<SettingsPage />);
+    await screen.findByText("GitHub");
+    expect(selected()).toBe("Credits");
+  });
+  it("requests the route of the page chosen in the sidebar", async () => {
+    mocks.pathname = SETTINGS_RIGS_ROUTE;
+    render(<SettingsPage />);
+    await screen.findByText("No Rig");
+    fireEvent.click(screen.getByRole("tab", { name: "Quickstart" }));
+    expect(mocks.replace).toHaveBeenCalledWith(SETTINGS_QUICKSTART_ROUTE);
   });
 });
 
@@ -131,20 +168,23 @@ describe("Settings routes", () => {
   }
   async function pair() {
     await connect();
-    await screen.findByLabelText("PC name");
+    await screen.findByLabelText("Rig name");
   }
   async function existing() {
-    mocks.settings.mockResolvedValue([pc]);
+    mocks.settings.mockResolvedValue({ pcs: [pc], setup_seen: true });
     EditorNavigation.open(pc.id);
     const editor = render(<SettingsEditorPage />);
     await screen.findByDisplayValue(pc.name);
     return editor;
   }
   it("lists several PCs with status and address without exposing connection details", async () => {
-    mocks.settings.mockResolvedValue([
-      pc,
-      { ...pc, id: "second", name: "Office PC", host: "192.168.1.41" },
-    ]);
+    mocks.settings.mockResolvedValue({
+      pcs: [
+        pc,
+        { ...pc, id: "second", name: "Office PC", host: "192.168.1.41" },
+      ],
+      setup_seen: true,
+    });
     powerService.start();
     await emitPowerSnapshot([{ id: pc.id, name: pc.name, state: "online" }]);
     render(<SettingsPage />);
@@ -154,21 +194,24 @@ describe("Settings routes", () => {
     expect(screen.getAllByRole("button")).toHaveLength(3);
     expect(document.body.textContent).not.toContain(pc.mac);
     expect(document.body.textContent).not.toContain("47991");
-    fireEvent.click(screen.getByRole("button", { name: "Add PC" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Rig" }));
     expect(mocks.navigate).toHaveBeenCalledWith(SETTINGS_EDITOR_ROUTE);
   });
   it("says the list is loading, then that there is no PC", async () => {
-    let resolve: (pcs: never[]) => void = () => {};
+    let resolve: (saved: {
+      pcs: never[];
+      setup_seen: boolean;
+    }) => void = () => {};
     mocks.settings.mockReturnValue(new Promise((done) => (resolve = done)));
     render(<SettingsPage />);
     expect(screen.getByText("Loading…")).toBeInTheDocument();
-    resolve([]);
-    await screen.findByText("No PC");
+    resolve({ pcs: [], setup_seen: true });
+    await screen.findByText("No Rig");
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
   });
   it("pairs first, then confirms the name and MAC and saves the public fields", async () => {
     render(<SettingsEditorPage />);
-    expect(screen.queryByLabelText("PC name")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Rig name")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("MAC address")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Port")).toHaveValue("47991");
     await pair();
@@ -179,13 +222,13 @@ describe("Settings routes", () => {
       "12345678",
       null,
     );
-    expect(screen.getByLabelText("PC name")).toHaveValue("Fixture PC");
+    expect(screen.getByLabelText("Rig name")).toHaveValue("Fixture PC");
     expect(screen.getByLabelText("MAC address")).toHaveValue(pc.mac);
     expect(mocks.save).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("PC name"), {
+    fireEvent.change(screen.getByLabelText("Rig name"), {
       target: { value: "My PC" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save PC" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Rig" }));
     await waitFor(() => expect(mocks.navigateBack).toHaveBeenCalledTimes(1));
     expect(mocks.save).toHaveBeenCalledWith(
       mocks.begin.mock.calls[0][0],
@@ -227,11 +270,11 @@ describe("Settings routes", () => {
     expect(mocks.begin).toHaveBeenCalledTimes(1);
   });
   it.each([
-    "Pairing code is incorrect or the PC could not be verified.",
+    "Pairing code is incorrect or the rig could not be verified.",
     "Pairing code expired or closed. Generate a new code.",
-    "PC is unreachable.",
+    "Rig is unreachable.",
     "Host identity changed. Generate a new pairing code.",
-    "PC is unreachable. Windows may retain this pairing.",
+    "Rig is unreachable. The rig may keep this pairing.",
   ])("shows the safe pairing failure: %s", async (message) => {
     mocks.begin.mockRejectedValue(backendError(message));
     render(<SettingsEditorPage />);
@@ -248,7 +291,7 @@ describe("Settings routes", () => {
     expect(mocks.requestCode).toHaveBeenCalledWith(pc.host, "47991");
     codeModal();
     expect(
-      screen.getByText("Enter the 8-digit code shown on your PC."),
+      screen.getByText("Enter the 8-digit code shown on your rig."),
     ).toBeInTheDocument();
   });
   it("falls back to a settings message when Decky gives no text", async () => {
@@ -256,15 +299,15 @@ describe("Settings routes", () => {
     render(<SettingsEditorPage />);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not update PC settings.",
+      "Could not update rig settings.",
     );
   });
   it("shows why the PC could not show a code and asks for none", async () => {
-    mocks.requestCode.mockRejectedValue(backendError("PC is unreachable."));
+    mocks.requestCode.mockRejectedValue(backendError("Rig is unreachable."));
     render(<SettingsEditorPage />);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "PC is unreachable.",
+      "Rig is unreachable.",
     );
     expect(mocks.modal).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
@@ -283,7 +326,7 @@ describe("Settings routes", () => {
     mocks.begin.mockRejectedValue(new Error(TOKEN));
     await connect();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not update PC settings",
+      "Could not update rig settings",
     );
     expect(document.body.textContent).not.toContain(TOKEN);
   });
@@ -320,19 +363,19 @@ describe("Settings routes", () => {
       .mockResolvedValue(pc);
     render(<SettingsEditorPage />);
     await pair();
-    fireEvent.click(screen.getByRole("button", { name: "Save PC" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Rig" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("MAC");
     fireEvent.change(screen.getByLabelText("MAC address"), {
       target: { value: "020000000002" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save PC" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Rig" }));
     await waitFor(() => expect(mocks.navigateBack).toHaveBeenCalledTimes(1));
     expect(mocks.begin).toHaveBeenCalledTimes(1);
     expect(mocks.save.mock.calls[1][0]).toBe(mocks.save.mock.calls[0][0]);
   });
   it("edits an existing PC without replacing credentials", async () => {
     await existing();
-    fireEvent.change(screen.getByLabelText("PC name"), {
+    fireEvent.change(screen.getByLabelText("Rig name"), {
       target: { value: "Renamed" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -347,7 +390,7 @@ describe("Settings routes", () => {
   });
   it("orders the editor fields name, IP address, port, MAC address", async () => {
     await existing();
-    const fields = ["PC name", "IP address", "Port", "MAC address"].map(
+    const fields = ["Rig name", "IP address", "Port", "MAC address"].map(
       (label) => screen.getByLabelText(label),
     );
     for (const [earlier, later] of fields
@@ -371,7 +414,7 @@ describe("Settings routes", () => {
     expect(screen.getByLabelText("IP address")).toHaveValue(pc.host);
     expect(screen.getByLabelText("Port")).toBeDisabled();
     expect(mocks.begin.mock.calls[0][4]).toBe(pc.id);
-    expect(screen.getByLabelText("PC name")).toHaveValue(pc.name);
+    expect(screen.getByLabelText("Rig name")).toHaveValue(pc.name);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalled());
     expect(mocks.update).not.toHaveBeenCalled();
@@ -395,7 +438,7 @@ describe("Settings routes", () => {
   it("does not cancel a pairing that was saved", async () => {
     render(<SettingsEditorPage />);
     await pair();
-    fireEvent.click(screen.getByRole("button", { name: "Save PC" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Rig" }));
     await waitFor(() => expect(mocks.navigateBack).toHaveBeenCalledTimes(1));
     expect(mocks.cancel).not.toHaveBeenCalled();
   });
@@ -406,7 +449,7 @@ describe("Settings routes", () => {
     expect(
       screen.getByRole("heading", { name: `Delete ${pc.name}?` }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Keep PC" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep Rig" }));
     expect(mocks.remove).not.toHaveBeenCalled();
     first.unmount();
     fireEvent.click(screen.getByRole("button", { name: `Delete ${pc.name}` }));
@@ -432,7 +475,7 @@ describe("Settings routes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(1));
     expect(mocks.toast.mock.calls[0]?.[0].body).toBe(
-      `${pc.name} was unreachable. Remove this device in My Rig on Windows.`,
+      `${pc.name} was unreachable. Remove this device in My Rig Host on the rig.`,
     );
   });
   it("retargets an open editor when a notification names another PC", async () => {
@@ -442,7 +485,7 @@ describe("Settings routes", () => {
       name: "Office PC",
       host: "192.168.1.41",
     };
-    mocks.settings.mockResolvedValue([pc, other]);
+    mocks.settings.mockResolvedValue({ pcs: [pc, other], setup_seen: true });
     EditorNavigation.open(pc.id);
     render(<SettingsEditorPage />);
     expect(await screen.findByDisplayValue(pc.name)).toBeInTheDocument();
@@ -457,7 +500,7 @@ describe("Settings routes", () => {
     ]);
     await act(async () => mocks.toast.mock.calls[0]?.[0].onClick());
     await waitFor(() =>
-      expect(screen.getByLabelText("PC name")).toHaveValue("Office PC"),
+      expect(screen.getByLabelText("Rig name")).toHaveValue("Office PC"),
     );
   });
   it("clears the previous PC's MAC when a new pairing cannot detect its address", async () => {
@@ -485,7 +528,7 @@ describe("Settings routes", () => {
         mocks.save.mockReturnValue(pending.promise);
         render(<SettingsEditorPage />);
         await pair();
-        fireEvent.click(screen.getByRole("button", { name: "Save PC" }));
+        fireEvent.click(screen.getByRole("button", { name: "Save Rig" }));
       } else {
         await existing();
         if (kind === "edit") {

@@ -4,7 +4,7 @@ default-members = ["crates/host-service"]
 resolver = "2"
 
 [workspace.package]
-# ! Matches VERSION; crates/xtask/src/version checks that.
+# ! Written from the release tag by tools/set_version.sh; crates/xtask/src/version checks that every manifest agrees.
 version = "0.0.0"
 
 [profile.release]
@@ -23,28 +23,28 @@ unwrap_used = "deny"
 expect_used = "deny"
 
 [workspace.dependencies]
-auto-launch = "=0.6.0"
+auto-launch = "=0.6.1"
 getrandom = "0.2"
 http-body-util = "0.1"
 libc = "0.2"
 hyper = { version = "1", default-features = false, features = ["server", "http1"] }
 hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
-notify-rust = "=4.18.2"
-rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
-rcgen = { version = "=0.14.10", default-features = false, features = ["crypto", "ring"] }
+notify-rust = "=4.19.0"
+rustls = { version = "=0.23.47", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 socket2 = "0.6"
-sha2 = { version = "=0.11.2", default-features = false }
+sha2 = { version = "=0.11.3", default-features = false }
 subtle = { version = "2", default-features = false }
 tempfile = "3"
-tokio = { version = "=1.53.3", default-features = false, features = ["rt", "macros", "net", "time", "sync", "io-util"] }
-tokio-rustls = { version = "=0.26.5", default-features = false, features = ["ring", "tls12"] }
+tokio = { version = "=1.54.2", default-features = false, features = ["rt", "macros", "net", "time", "sync", "io-util"] }
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["ring", "tls12"] }
 uuid = { version = "1", default-features = false, features = ["std"] }
 windows = { version = "0.62", default-features = false }
 windows-service = "0.8"
 windows-registry = "0.6"
-zeroize = "=1.9.0"
+zeroize = "=1.9.2"
 
 myrig-host-core = { path = "crates/host-core" }
 myrig-pairing-crypto = { path = "crates/pairing-crypto" }

@@ -1,5 +1,7 @@
 use super::{Terminal, run};
 use crate::host_client::fixtures::{RealHost, real_host_with};
+use crate::store::{PcInput, Store};
+use crate::testing::{authentication, input};
 use std::path::Path;
 use tempfile::TempDir;
 
@@ -67,7 +69,7 @@ async fn pair_list_status_stop_rename_and_remove() {
     let store = TempDir::new().unwrap();
     let output = paired(store.path(), &host).await;
     assert!(
-        output.contains("Enter the pairing code shown on the PC:"),
+        output.contains("Enter the pairing code shown on the rig:"),
         "{output}"
     );
     assert!(output.contains("Paired with Fixture PC."), "{output}");
@@ -93,12 +95,39 @@ async fn pair_list_status_stop_rename_and_remove() {
     let (code, removed, _) = myrig(store.path(), &["remove", "Desk", "--yes"], "").await;
     assert_eq!(code, 0);
     assert!(
-        removed.contains("Removed Desk. The PC forgot this device."),
+        removed.contains("Removed Desk. The rig forgot this device."),
         "{removed}"
     );
     assert_eq!(
         myrig(store.path(), &["list"], "").await.1,
-        "No saved PCs.\n"
+        "No saved rigs.\n"
+    );
+}
+
+#[tokio::test]
+async fn removing_an_unreachable_rig_says_where_to_finish() {
+    let store = TempDir::new().unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port().to_string();
+    drop(listener);
+    Store::open(store.path(), crate::platform::fixtures::platform())
+        .unwrap()
+        .add(
+            PcInput {
+                host: "127.0.0.1".to_owned(),
+                port: Some(port),
+                ..input("Desk")
+            },
+            authentication(),
+        )
+        .unwrap();
+    let (code, removed, _) = myrig(store.path(), &["remove", "Desk", "--yes"], "").await;
+    assert_eq!(code, 0);
+    assert!(
+        removed.contains(
+            "Removed Desk. The rig was unreachable. Remove this device in My Rig Host on the rig."
+        ),
+        "{removed}"
     );
 }
 
@@ -132,7 +161,7 @@ async fn stop_asks_first_and_names_can_be_ambiguous() {
     let (code, _, errors) = myrig(store.path(), &["status", "Fixture PC"], "").await;
     assert_eq!(code, 1);
     assert!(
-        errors.contains("Several PCs are named Fixture PC"),
+        errors.contains("Several rigs are named Fixture PC"),
         "{errors}"
     );
     let id = errors.lines().nth(1).unwrap().trim().to_owned();
@@ -144,13 +173,16 @@ async fn unknown_names_and_unreachable_pcs() {
     let store = TempDir::new().unwrap();
     let (code, _, errors) = myrig(store.path(), &["wake", "Nothing"], "").await;
     assert_eq!(code, 1);
-    assert!(errors.contains("No saved PC is named Nothing."), "{errors}");
+    assert!(
+        errors.contains("No saved rig is named Nothing."),
+        "{errors}"
+    );
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
     drop(listener);
     let (code, _, errors) = myrig(store.path(), &["pair", "127.0.0.1", "--port", &port], "").await;
     assert_eq!(code, 3, "{errors}");
-    assert!(errors.contains("PC is unreachable."), "{errors}");
+    assert!(errors.contains("Rig is unreachable."), "{errors}");
 }
 
 #[tokio::test]

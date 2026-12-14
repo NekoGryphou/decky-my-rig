@@ -17,6 +17,12 @@ export interface PcSettings {
   mac: string;
 }
 
+/** Setup counts as seen once a PC was saved, even if all were deleted since. */
+export interface SavedSettings {
+  pcs: PcSettings[];
+  setup_seen: boolean;
+}
+
 interface PcInput {
   name: string;
   host: string;
@@ -47,7 +53,7 @@ export interface DeleteResult {
 /** Arguments and result of every backend method, by its key in RPC_METHODS. */
 export interface RpcSignatures {
   watchSnapshot: { args: [after: number]; result: SnapshotFrame };
-  fetchSettings: { args: []; result: PcSettings[] };
+  fetchSettings: { args: []; result: SavedSettings };
   beginPairing: {
     args: [
       draftId: string,

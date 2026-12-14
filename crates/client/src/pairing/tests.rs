@@ -15,13 +15,14 @@ use serde_json::{Value, json};
 use std::{net::Ipv4Addr, time::Duration};
 
 const CODE: &str = "12345678";
-const FAILED: &str = "Pairing did not complete. Windows may retain this pairing.";
-const INCORRECT: &str = "Pairing code is incorrect or the PC could not be verified.";
+const FAILED: &str = "Pairing did not complete. The rig may keep this pairing.";
+const INCORRECT: &str = "Pairing code is incorrect or the rig could not be verified.";
 const EXPIRED: &str = "Pairing code expired or closed. Generate a new code.";
-const UNREACHABLE: &str = "PC is unreachable.";
-const NOT_SHOWN: &str = "PC could not show a pairing code.";
+const UNREACHABLE: &str =
+    "Rig is unreachable. Check that My Rig Host shows the service running on the rig.";
+const NOT_SHOWN: &str = "Rig could not show a pairing code.";
 const DEVICE_LIMIT: &str =
-    "This PC is at its device limit. Remove a paired device, then pair again.";
+    "This rig is at its device limit. Remove a paired device, then pair again.";
 
 async fn pair_with(
     host: &RealHost,
@@ -403,4 +404,16 @@ async fn a_full_pc_says_to_remove_a_device_instead_of_failing_generically() {
         Some(PAIR_FINISH_PATH),
         "the refusal comes from the finish request"
     );
+}
+
+#[test]
+fn only_an_unreachable_rig_counts_as_unreachable() {
+    use super::is_unreachable;
+    use crate::shared::PublicError;
+    assert!(is_unreachable(&PublicError(UNREACHABLE)));
+    assert!(is_unreachable(&PublicError(
+        "Rig is unreachable. The rig may keep this pairing."
+    )));
+    assert!(!is_unreachable(&PublicError(INCORRECT)));
+    assert!(!is_unreachable(&PublicError(NOT_SHOWN)));
 }

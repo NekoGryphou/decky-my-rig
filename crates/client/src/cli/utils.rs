@@ -64,9 +64,9 @@ pub(super) fn resolve(pcs: &[PcConfig], name: &str) -> Result<PcConfig, Failure>
         .collect();
     match matches.as_slice() {
         [pc] => Ok((*pc).clone()),
-        [] => Err(refused(format!("No saved PC is named {name}."))),
+        [] => Err(refused(format!("No saved rig is named {name}."))),
         several => Err(refused(format!(
-            "Several PCs are named {name}; use an ID:\n{}",
+            "Several rigs are named {name}; use an ID:\n{}",
             several
                 .iter()
                 .map(|pc| format!("  {}", pc.id))

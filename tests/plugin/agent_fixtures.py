@@ -13,7 +13,9 @@ if MODE == "crash-once" and MARKER is not None and not MARKER.exists():
     sys.exit(3)
 if MODE == "refuse":
     # - The real agent's startup refusal: one public message, exit code 1.
-    print("Cannot load PC configuration; existing data was not reset.", file=sys.stderr)
+    print(
+        "Cannot load rig configuration; existing data was not reset.", file=sys.stderr
+    )
     sys.exit(1)
 if MODE == "oversize":
     # - A reply line over the client's limit from an agent that stays alive.
@@ -80,7 +82,7 @@ for line in sys.stdin:
         print("pairing received", file=sys.stderr, flush=True)
         continue
     if MODE == "error":
-        reply = {"id": request["id"], "error": "PC was not found."}
+        reply = {"id": request["id"], "error": "Rig was not found."}
     else:
         reply = {
             "id": request["id"],

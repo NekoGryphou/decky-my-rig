@@ -1,5 +1,6 @@
 using MyRigConfig.Shared;
 using System.Collections.ObjectModel;
+using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MyRigConfig.Core.Host;
@@ -20,19 +21,21 @@ public partial class HostViewModel : ObservableObject
     private readonly Func<CancellationToken, Task> startService;
     private readonly Func<CancellationToken, Task> restartService;
     private readonly IPortProbe probe;
+    private readonly Func<IReadOnlyList<HostAdapter>> readAdapters;
     private int interactions;
     // ! The host whose pairing code may still be valid. Retiring the page closes it.
     private Guid? openApproval;
 
     public HostViewModel() : this(new HostControlClientService(), HostDiagnosticsService.ReadAsync, TimeProvider.System,
-        HostServiceControlService.StartAsync, HostServiceControlService.RestartAsync, new HostPortProbeService()) { }
+        HostServiceControlService.StartAsync, HostServiceControlService.RestartAsync, new HostPortProbeService(), HostAddressService.Read) { }
 
     internal HostViewModel(HostControlClientService client,
         Func<CancellationToken, Task<HostObservation>> diagnostics, TimeProvider clock,
         Func<CancellationToken, Task> startService, Func<CancellationToken, Task> restartService,
-        IPortProbe probe)
+        IPortProbe probe, Func<IReadOnlyList<HostAdapter>> readAdapters)
     {
         this.probe = probe;
+        this.readAdapters = readAdapters;
         this.startService = startService;
         this.restartService = restartService;
         this.client = client;
@@ -41,9 +44,17 @@ public partial class HostViewModel : ObservableObject
         ServiceState = ServiceState.Checking;
         FeedbackMessage = "";
         PairedDevices.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ShowNoDevices));
+        portItem = new(this);
+        testModeItem = new(this);
+        ServiceItems.Add(portItem);
+        ServiceItems.Add(testModeItem);
     }
 
     public ObservableCollection<ManagedDeviceSummary> PairedDevices { get; } = [];
+
+    /// <summary>The app's version, shown in the About section.</summary>
+    public string VersionText { get; } = HostHelpers.VersionText(
+        typeof(HostViewModel).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ServiceStatusText), nameof(ShowStartButton), nameof(ShowRestartButton),
@@ -79,6 +90,7 @@ public partial class HostViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanChangePort))]
+    [NotifyCanExecuteChangedFor(nameof(TurnOffTestModeCommand))]
     public partial bool CanManage { get; set; }
 
     [ObservableProperty] public partial bool ControlUnavailable { get; set; }
@@ -112,7 +124,8 @@ public partial class HostViewModel : ObservableObject
     /// <summary>The one persistent notice; see <see cref="HostHelpers.SelectNotice"/>.</summary>
     [ObservableProperty]
     // ? Set the text first: the bar reopens with the new text, and Narrator reads it.
-    [NotifyPropertyChangedFor(nameof(NoticeTitle), nameof(NoticeMessage), nameof(NoticeSeverity), nameof(IsNoticeOpen))]
+    [NotifyPropertyChangedFor(nameof(NoticeTitle), nameof(NoticeMessage), nameof(NoticeSeverity), nameof(IsNoticeOpen), nameof(NoticeOffersTestModeOff))]
+    [NotifyCanExecuteChangedFor(nameof(TurnOffTestModeCommand))]
     public partial HostNotice? Notice { get; private set; }
 
     partial void OnServiceStateChanged(ServiceState value) => UpdateNotice();
@@ -139,6 +152,8 @@ public partial class HostViewModel : ObservableObject
     public string NoticeTitle => Notice?.Title ?? "";
     public string NoticeMessage => Notice?.Message ?? "";
     public MessageTone NoticeSeverity => Notice?.Severity ?? MessageTone.Informational;
+    /// <summary>True when the notice shows the button that turns test mode off.</summary>
+    public bool NoticeOffersTestModeOff => Notice?.OffersTestModeOff ?? false;
     public bool ShowStartButton => ServiceState == ServiceState.Stopped;
     public bool ShowRestartButton => ServiceState == ServiceState.Running;
     public bool IsServiceRunning => ServiceState == ServiceState.Running;
@@ -190,6 +205,7 @@ public partial class HostViewModel : ObservableObject
             cancellationToken.ThrowIfCancellationRequested();
             ServiceState = observation.ServiceState;
             ApplyStatus(observation.Status);
+            await UpdateAddressesAsync(cancellationToken);
             PortConflict = observation.PortConflict;
             if (ServiceState == ServiceState.Running) await RefreshManagementAsync(cancellationToken);
             else ReportUnavailable(controlFailure: false);

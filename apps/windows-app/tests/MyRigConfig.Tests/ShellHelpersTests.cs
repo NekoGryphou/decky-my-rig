@@ -14,6 +14,14 @@ public sealed class ShellHelpersTests
     }
 
     [TestMethod]
+    public void TheWindowIsAsTallAsItsContentWithinTheScreen()
+    {
+        Assert.AreEqual(900, ShellHelpers.FitHeight(600, 1.5, 2000));
+        Assert.AreEqual(601, ShellHelpers.FitHeight(600.2, 1, 2000));
+        Assert.AreEqual(800, ShellHelpers.FitHeight(600, 1.5, 800));
+    }
+
+    [TestMethod]
     public void ASecondLaunchDoesNotShowAWindowThatIsClosing()
     {
         Assert.IsTrue(ShellHelpers.ShouldBringToFront(windowClosing: false));

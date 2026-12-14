@@ -46,7 +46,7 @@ public sealed class LocalControlProtocolTests
     private static string Envelope(string payload) => $"{{\"version\":1,\"ok\":true,\"host_id\":\"{Host}\",{payload}}}";
     private static string Summary(string name = "Steam Deck") => $"{{\"device_id\":\"{Device}\",\"name\":{JsonSerializer.Serialize(name)}}}";
     private static void Reject(string json, LocalControlOperation operation = LocalControlOperation.List) =>
-        Assert.ThrowsException<JsonException>(() => LocalControlProtocolService.ParseReply(Bytes(json), operation));
+        Assert.ThrowsExactly<JsonException>(() => LocalControlProtocolService.ParseReply(Bytes(json), operation));
     private static byte[] Fixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
 
     [TestMethod]
@@ -77,7 +77,7 @@ public sealed class LocalControlProtocolTests
         Assert.IsFalse(testMode.TestMode);
         var error = (LocalControlErrorReply)LocalControlProtocolService.ParseReply(Fixture("error-reply.json"), LocalControlOperation.List);
         Assert.AreEqual("invalid_request", error.Error);
-        Assert.ThrowsException<JsonException>(() => LocalControlProtocolService.ParseReply(Fixture("invalid-reply-code.json"), LocalControlOperation.OpenPairing, HostId));
+        Assert.ThrowsExactly<JsonException>(() => LocalControlProtocolService.ParseReply(Fixture("invalid-reply-code.json"), LocalControlOperation.OpenPairing, HostId));
     }
 
     [TestMethod]
@@ -93,7 +93,7 @@ public sealed class LocalControlProtocolTests
     public void SetPortAcceptsOnlyTheSettableRange()
     {
         foreach (var port in new[] { 0, 80, 1023, 65536, -1 })
-            Assert.ThrowsException<JsonException>(() => LocalControlProtocolService.SetPortRequest(HostId, port));
+            Assert.ThrowsExactly<JsonException>(() => LocalControlProtocolService.SetPortRequest(HostId, port));
         Assert.IsTrue(LocalControlProtocolService.IsSettablePort(1024));
         Assert.IsTrue(LocalControlProtocolService.IsSettablePort(65535));
         foreach (var value in new[] { "1023", "65536", "48000.5", "\"48000\"", "true" })
@@ -151,10 +151,10 @@ public sealed class LocalControlProtocolTests
             "{\"version\":\"1\",\"ok\":false,\"error\":\"unavailable\"}",
             "{\"version\":1,\"ok\":0,\"error\":\"unavailable\"}",
             "{\"version\":1,\"ok\":false,\"error\":0}", "[[[[[[]]]]]]" }) Reject(json);
-        Assert.ThrowsException<JsonException>(() => LocalControlProtocolService.ParseReply(new byte[8193], LocalControlOperation.List));
-        Assert.ThrowsException<JsonException>(() => LocalControlProtocolService.ParseReply(new byte[] { 0xff }, LocalControlOperation.List));
+        Assert.ThrowsExactly<JsonException>(() => LocalControlProtocolService.ParseReply(new byte[8193], LocalControlOperation.List));
+        Assert.ThrowsExactly<JsonException>(() => LocalControlProtocolService.ParseReply(new byte[] { 0xff }, LocalControlOperation.List));
         Reject(Envelope("\"paired_devices\":[]").Replace(Host, Host.ToUpperInvariant()));
-        Assert.ThrowsException<JsonException>(() => LocalControlProtocolService.ParseReply(Bytes(Envelope("\"paired_devices\":[]")), LocalControlOperation.List, Guid.Empty));
+        Assert.ThrowsExactly<JsonException>(() => LocalControlProtocolService.ParseReply(Bytes(Envelope("\"paired_devices\":[]")), LocalControlOperation.List, Guid.Empty));
         Reject(Envelope("\"paired_devices\":[],\"sid\":\"S-1-5-18\""));
         Reject(Envelope("\"paired_devices\":[],\"paired_devices\":[]"));
         Reject(Envelope("\"paired_devices\":{}"));
@@ -169,9 +169,9 @@ public sealed class LocalControlProtocolTests
         foreach (var name in new[] { "", " Device", "Device ", "\nDevice", "A\u007fB", new string('a', 81) })
         {
             Reject(Envelope($"\"paired_devices\":[{Summary(name)}]"));
-            Assert.ThrowsException<JsonException>(() => LocalControlProtocolService.OpenPairingRequest(HostId, name));
+            Assert.ThrowsExactly<JsonException>(() => LocalControlProtocolService.OpenPairingRequest(HostId, name));
         }
-        Assert.ThrowsException<JsonException>(() => LocalControlProtocolService.OpenPairingRequest(HostId, "\ud800"));
+        Assert.ThrowsExactly<JsonException>(() => LocalControlProtocolService.OpenPairingRequest(HostId, "\ud800"));
         var summary = Summary();
         foreach (var invalid in new[] { summary.Replace("\"name\":", "\"token\":\"secret\",\"name\":"),
             summary.Replace(Device, "{" + Device + "}"), summary.Replace("\"name\":", "\"name\":\"Other\",\"name\":"),
@@ -203,7 +203,7 @@ public sealed class LocalControlProtocolTests
         var operation = LocalControlOperation.ClosePairing;
         var valid = Bytes($"{{\"version\":1,\"ok\":true,\"host_id\":\"{Host}\"}}");
         Assert.IsNotNull(LocalControlProtocolService.ParseReply(valid, operation, HostId));
-        Assert.ThrowsException<JsonException>(() => LocalControlProtocolService.ParseReply(valid, operation, Guid.Empty));
+        Assert.ThrowsExactly<JsonException>(() => LocalControlProtocolService.ParseReply(valid, operation, Guid.Empty));
         foreach (var invalid in new[] {
             Encoding.UTF8.GetString(valid).Replace("\"version\":1", "\"version\":2"),
             Encoding.UTF8.GetString(valid).Replace("\"ok\":true", "\"ok\":true,\"ok\":true"),

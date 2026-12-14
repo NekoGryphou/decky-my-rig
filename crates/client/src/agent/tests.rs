@@ -115,7 +115,7 @@ async fn pair_poll_stop_and_delete_through_the_agent() {
     let mut agent = Agent::start();
     assert_eq!(
         agent.call("settings", json!({})).await,
-        json!({"id":1,"result":[]})
+        json!({"id":1,"result":{"pcs":[],"setup_seen":false}})
     );
     let draft = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa";
     let begun = agent
@@ -154,7 +154,10 @@ async fn pair_poll_stop_and_delete_through_the_agent() {
         agent.call("delete_pc", json!({"identifier":id})).await["result"],
         json!({"unpaired":true})
     );
-    assert_eq!(agent.call("settings", json!({})).await["result"], json!([]));
+    assert_eq!(
+        agent.call("settings", json!({})).await["result"],
+        json!({"pcs":[],"setup_seen":true})
+    );
 }
 
 #[tokio::test]
@@ -171,11 +174,11 @@ async fn bad_requests_get_an_error_and_the_agent_keeps_running() {
     );
     assert_eq!(
         agent.call("start", json!({"identifier":"bad"})).await["error"],
-        "Invalid PC identifier."
+        "Invalid rig identifier."
     );
     assert_eq!(
         agent.call("detect_mac", json!({"host":"pc.local"})).await["error"],
-        "Enter the PC's IPv4 address."
+        "Enter the rig's IPv4 address."
     );
     agent.send("not json").await;
     loop {
@@ -185,7 +188,10 @@ async fn bad_requests_get_an_error_and_the_agent_keeps_running() {
             break;
         }
     }
-    assert_eq!(agent.call("settings", json!({})).await["result"], json!([]));
+    assert_eq!(
+        agent.call("settings", json!({})).await["result"],
+        json!({"pcs":[],"setup_seen":false})
+    );
 }
 
 #[tokio::test]
@@ -196,7 +202,10 @@ async fn oversized_and_non_utf8_lines_are_refused_and_the_session_continues() {
     assert_eq!(agent.reply().await, failure);
     agent.send_bytes(b"{\"id\":1,\"method\":\"\xff\"}").await;
     assert_eq!(agent.reply().await, failure);
-    assert_eq!(agent.call("settings", json!({})).await["result"], json!([]));
+    assert_eq!(
+        agent.call("settings", json!({})).await["result"],
+        json!({"pcs":[],"setup_seen":false})
+    );
 }
 
 #[tokio::test]

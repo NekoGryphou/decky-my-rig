@@ -2,6 +2,7 @@ using MyRigConfig.Shared;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.ApplicationModel.DataTransfer;
 using MyRigConfig.Features.Pairing;
 using MyRigConfig.Features.Port;
 using MyRigConfig.Features.Rename;
@@ -19,9 +20,17 @@ public sealed partial class HostPage : Page, IHostDialogs
     {
         InitializeComponent();
         ViewModel.Dialogs = this;
+        ViewModel.CopyText = CopyToClipboard;
     }
 
     public HostViewModel ViewModel { get; } = new();
+
+    private static void CopyToClipboard(string text)
+    {
+        var package = new DataPackage();
+        package.SetText(text);
+        Clipboard.SetContent(package);
+    }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
     {
@@ -36,8 +45,15 @@ public sealed partial class HostPage : Page, IHostDialogs
         refreshTimer.Tick += (_, _) => RefreshInBackground();
         refreshTimer.Start();
         try { await ViewModel.RefreshCommand.ExecuteAsync(null); }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { return; }
+        // ? Laid out now, the page reports the height of its first state rather than of the loading one.
+        UpdateLayout();
+        FirstRefreshed?.Invoke(this, new HostPageShownEventArgs(PageContent.ActualHeight));
+        FirstRefreshed = null;
     }
+
+    /// <summary>Raised once, when the page shows its first state, with the height of its content in DIPs.</summary>
+    internal event EventHandler<HostPageShownEventArgs>? FirstRefreshed;
 
     // ? Like Windows Settings, there's no Refresh button. The page refreshes when the window gets focus again, and
     // ? every so often while it's open.
@@ -82,16 +98,7 @@ public sealed partial class HostPage : Page, IHostDialogs
     {
         if (sender is not ToggleSwitch toggle) return;
         var focused = toggle.FocusState != FocusState.Unfocused;
-        try
-        {
-            await ViewModel.ChangeTestModeCommand.ExecuteAsync(toggle.IsOn);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception exception)
-        {
-            // ! Same reason as the pairing dialog: an escaped exception ends the app.
-            ViewModel.ReportTestModeFailed(exception);
-        }
+        await ViewModel.ChangeTestModeCommand.ExecuteAsync(toggle.IsOn);
         if (focused) toggle.Focus(FocusState.Programmatic);
     }
 

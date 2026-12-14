@@ -11,6 +11,13 @@ public sealed class HostPresentationTests
     private static readonly AsyncRelayCommand<Guid> NoCommand = new(_ => Task.CompletedTask);
 
     [TestMethod]
+    public void TheVersionShowsTheReleaseWithoutBuildMetadata()
+    {
+        Assert.AreEqual("Version 1.2.3", HostHelpers.VersionText("1.2.3"));
+        Assert.AreEqual("Version 1.2.3-beta", HostHelpers.VersionText("1.2.3-beta+5d2a9c1"));
+    }
+
+    [TestMethod]
     public void EqualDeviceNamesHaveDistinctStableRemoveIdentifiers()
     {
         var first = new ManagedDeviceSummary(new PairedDeviceSummary(TestHost.DeviceId, "Steam Deck"), NoCommand, NoCommand);

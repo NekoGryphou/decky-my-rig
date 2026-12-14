@@ -23,7 +23,10 @@ import { powerService } from "./power.service";
 import { PowerPanel } from "./power.panel";
 import { TitleView } from "../shared/title.view";
 import { EditorNavigation } from "../shared/navigation.service";
-import { SETTINGS_ROUTE, SETTINGS_EDITOR_ROUTE } from "../shared/routes.consts";
+import {
+  SETTINGS_EDITOR_ROUTE,
+  SETTINGS_QUICKSTART_ROUTE,
+} from "../shared/routes.consts";
 import {
   deferred,
   emitPowerSnapshot,
@@ -64,14 +67,23 @@ describe("PowerPanel", () => {
         <PowerPanel />
       </>,
     );
-    expect(screen.getByText("No PC")).toBeInTheDocument();
+    expect(screen.getByText("No Rig")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "Open Decky My Rig settings" }),
     );
-    expect(mocks.navigate).toHaveBeenCalledWith(SETTINGS_ROUTE);
-    fireEvent.click(screen.getByText("Add PC"));
+    await waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith(SETTINGS_QUICKSTART_ROUTE),
+    );
+    fireEvent.click(screen.getByText("Add Rig"));
     expect(mocks.navigate).toHaveBeenCalledWith(SETTINGS_EDITOR_ROUTE);
     expect(EditorNavigation.getSnapshot()).toBeNull();
+  });
+
+  it("opens the settings on the Quickstart from an empty QAM", async () => {
+    await emitPowerSnapshot([]);
+    render(<PowerPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Quickstart" }));
+    expect(mocks.navigate).toHaveBeenCalledWith(SETTINGS_QUICKSTART_ROUTE);
   });
 
   it("shows each state, disables unavailable actions, and keeps rows minimal", async () => {
@@ -225,12 +237,12 @@ describe("PowerPanel", () => {
   });
 
   it("shows the backend's reason for a failed action", async () => {
-    mocks.start.mockRejectedValue(backendError("PC could not be started."));
+    mocks.start.mockRejectedValue(backendError("Rig could not be started."));
     await emitPowerSnapshot([{ id: "a", name: "Office PC", state: "offline" }]);
     render(<PowerPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Start Office PC" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Office PC: PC could not be started.",
+      "Office PC: Rig could not be started.",
     );
   });
   it("shows a generic message for backend errors and clears it on the next good snapshot", async () => {

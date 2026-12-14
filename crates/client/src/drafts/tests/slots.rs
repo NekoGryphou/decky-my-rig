@@ -30,7 +30,7 @@ async fn one_pairing_at_a_time_and_close_ends_them() {
             .await
             .unwrap_err()
             .0,
-        "Pairing was cancelled. Windows may retain this pairing."
+        "Pairing was cancelled. The rig may keep this pairing."
     );
     fixture.drafts.close().await;
     assert_eq!(

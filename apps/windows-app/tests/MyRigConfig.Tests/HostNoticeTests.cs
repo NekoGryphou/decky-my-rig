@@ -32,9 +32,16 @@ public sealed class HostNoticeTests
             HostHelpers.SelectNotice(ServiceState.Running, null, false, false, true, true)?.Title);
         Assert.AreEqual(MessageTone.Informational,
             HostHelpers.SelectNotice(ServiceState.Running, null, false, false, false, true)?.Severity);
-        // - Like the other notices, the test-mode one is only a title.
-        Assert.AreEqual("", HostHelpers.SelectNotice(ServiceState.Running, null, false, false, false, true)?.Message);
+        Assert.AreEqual(HostMessages.TestModeMessage,
+            HostHelpers.SelectNotice(ServiceState.Running, null, false, false, false, true)?.Message);
         Assert.IsNull(HostHelpers.SelectNotice(ServiceState.Running, null, false, false, false, false));
+    }
+
+    [TestMethod]
+    public void OnlyTheTestModeNoticeTurnsSomethingOff()
+    {
+        Assert.IsTrue(HostHelpers.SelectNotice(ServiceState.Running, null, false, false, false, true)?.OffersTestModeOff);
+        Assert.IsFalse(HostHelpers.SelectNotice(ServiceState.Stopped, null, false, false, false, true)?.OffersTestModeOff);
     }
 
     [TestMethod]
@@ -114,7 +121,7 @@ public sealed class HostNoticeTests
     {
         var model = TestHost.Model(TestHost.Client(_ => null),
             _ => throw new InvalidOperationException("Fixture bug."));
-        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => model.RefreshCommand.ExecuteAsync(null));
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => model.RefreshCommand.ExecuteAsync(null));
         Assert.AreNotEqual(ServiceState.Unavailable, model.ServiceState);
         Assert.IsFalse(model.IsBusy, "the failed refresh must release the page");
         Assert.IsFalse(model.IsInteracting);

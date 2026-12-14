@@ -10,3 +10,8 @@ export const rowActionStyle: CSSProperties = {
   ...actionStyle,
   marginTop: "4px",
 };
+
+export const emptyActionsStyle: CSSProperties = {
+  display: "flex",
+  gap: "8px",
+};

@@ -6,7 +6,7 @@ use super::{
 use crate::{
     host_client::{HostError, HttpReply, parse_reply},
     platform::Platform,
-    shared::normalize_name,
+    shared::{PublicError, normalize_name},
 };
 use serde::de::DeserializeOwned;
 use std::time::{Duration, Instant};
@@ -54,6 +54,11 @@ pub(super) fn bootstrap_reply<T: DeserializeOwned>(
         return Err(Failure::Public(FAILED));
     }
     serde_json::from_value(value).map_err(|_| Failure::Public(FAILED))
+}
+
+/// Whether a pairing error means the rig didn't answer, rather than that it refused.
+pub fn is_unreachable(error: &PublicError) -> bool {
+    matches!(error.0, UNREACHABLE | UNREACHABLE_FINISH)
 }
 
 pub(super) fn public_message(failure: Failure, finishing: bool) -> &'static str {

@@ -14,7 +14,7 @@ impl fmt::Display for WakeError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::InvalidMac => "The MAC address is not a unicast address.",
-            Self::NoInterface => "No network interface reaches the PC's subnet.",
+            Self::NoInterface => "No network interface reaches the rig's subnet.",
             Self::Send => "The Wake-on-LAN packet was not sent.",
         })
     }

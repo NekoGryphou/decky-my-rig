@@ -201,7 +201,7 @@ fn a_wider_document_acl_is_refused_and_left_for_the_user_to_fix() {
         .store
         .add(input("Two"), authentication())
         .unwrap_err();
-    assert_eq!(error.0, "PC configuration is not private to this user.");
+    assert_eq!(error.0, "Rig configuration is not private to this user.");
     // - A read never writes an ACL.
     assert_eq!(dacl(&fixture.file()), before);
 }
@@ -245,7 +245,7 @@ fn a_wider_folder_acl_is_refused_when_the_folder_is_opened_again() {
         .store
         .add(input("PC"), authentication())
         .unwrap_err();
-    assert_eq!(error.0, "PC configuration is not private to this user.");
+    assert_eq!(error.0, "Rig configuration is not private to this user.");
     // - Checking never writes the ACL.
     assert_eq!(dacl(&fixture.directory), before);
 }

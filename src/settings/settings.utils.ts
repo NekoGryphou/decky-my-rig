@@ -9,7 +9,7 @@ import {
   SETTINGS_ERROR,
   TITLE_EDIT,
 } from "./settings.messages";
-import { ADD_PC } from "../shared/product.messages";
+import { ADD_RIG } from "../shared/product.messages";
 export const blankForm = (): FormState => ({
   name: "",
   host: "",
@@ -25,7 +25,7 @@ export function pairingCode(value: string): string {
 /** The accessible name of the editor's form at this step. */
 export function formLabel(step: EditorStep, editingId: string | null): string {
   if (step === "connection") return FORM_CONNECTION;
-  return editingId ? TITLE_EDIT : ADD_PC;
+  return editingId ? TITLE_EDIT : ADD_RIG;
 }
 /** The primary button's label at this step. */
 export function submitLabel(

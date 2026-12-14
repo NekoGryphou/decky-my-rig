@@ -17,7 +17,7 @@ public sealed class HostServiceActionTests
         var tracked = HostServiceControlService.Track(finish.Task);
         Assert.IsFalse(HostServiceControlService.Pending.IsCompleted);
         finish.SetException(new HostServiceException(new InvalidOperationException()));
-        await Assert.ThrowsExceptionAsync<HostServiceException>(() => tracked);
+        await Assert.ThrowsExactlyAsync<HostServiceException>(() => tracked);
         await HostServiceControlService.Pending;
         Assert.IsTrue(HostServiceControlService.Pending.IsCompleted);
     }

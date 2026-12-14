@@ -14,7 +14,6 @@
     Style="{StaticResource DefaultContentDialogStyle}">
 
     <StackPanel MinWidth="340" Spacing="12">
-        <!--  Name the device  -->
         <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.IsNameStep, Mode=OneWay}">
             <TextBox
                 x:Name="NameBox"
@@ -24,7 +23,6 @@
                 Text="{x:Bind ViewModel.DeviceName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </StackPanel>
 
-        <!--  Show the code  -->
         <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.IsCodeStep, Mode=OneWay}">
             <Border
                 Padding="16,20"
@@ -58,7 +56,6 @@
             </StackPanel>
         </StackPanel>
 
-        <!--  Errors  -->
         <InfoBar
             AutomationProperties.AutomationId="PairingError"
             IsClosable="False"

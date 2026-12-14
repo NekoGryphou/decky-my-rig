@@ -96,9 +96,9 @@ pub(super) fn decode(descriptor: PSECURITY_DESCRIPTOR) -> Result<Security, &'sta
     Ok(Security { owner, rules })
 }
 
-// Every entry in the DACL, inherited ones included. GetExplicitEntriesFromAclW
-// leaves inherited entries out, but a parent's grants reach a child through them,
-// so skipping them would let a user-writable folder pass as safe.
+// ! Every entry in the DACL, inherited ones included. GetExplicitEntriesFromAclW
+// ! leaves inherited entries out, but a parent's grants reach a child through them,
+// ! so skipping them would let a user-writable folder pass as safe.
 fn access_rules(dacl: *mut ACL) -> Result<Vec<AccessRule>, &'static str> {
     let mut info = ACL_SIZE_INFORMATION::default();
     // ! SAFETY: `dacl` is a non-null DACL from a valid descriptor, and `info` is the size-
@@ -127,9 +127,9 @@ fn access_rules(dacl: *mut ACL) -> Result<Vec<AccessRule>, &'static str> {
         let allow = match header.AceType {
             ACCESS_ALLOWED_ACE_TYPE => true,
             ACCESS_DENIED_ACE_TYPE => false,
-            // Audit entries grant nothing.
+            // - Audit entries grant nothing.
             ACCESS_ALLOWED_AUDIT_TYPE | ACCESS_DENIED_AUDIT_TYPE => continue,
-            // An object-specific or unknown entry can't be judged here.
+            // - An object-specific or unknown entry can't be judged here.
             _ => return Err(FAILURE),
         };
         // ! SAFETY: the allowed and denied ACE types share this layout, and their SID starts at

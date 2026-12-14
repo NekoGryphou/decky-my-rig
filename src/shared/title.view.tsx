@@ -1,7 +1,7 @@
-import { DialogButton, Focusable, Navigation, staticClasses } from "@decky/ui";
+import { DialogButton, Focusable, staticClasses } from "@decky/ui";
 import { FaCog } from "react-icons/fa";
 import { PRODUCT_NAME, SETTINGS_LABEL } from "./product.messages";
-import { SETTINGS_ROUTE } from "./routes.consts";
+import { SettingsNavigation } from "./navigation.service";
 import { titleButtonStyle, titleStyle, titleTextStyle } from "./title.styles";
 
 export function TitleView() {
@@ -11,10 +11,7 @@ export function TitleView() {
       <DialogButton
         aria-label={SETTINGS_LABEL}
         style={titleButtonStyle}
-        onClick={() => {
-          Navigation.CloseSideMenus();
-          Navigation.Navigate(SETTINGS_ROUTE);
-        }}
+        onClick={() => void SettingsNavigation.open()}
       >
         <FaCog size="0.9em" />
       </DialogButton>

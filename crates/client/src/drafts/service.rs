@@ -1,13 +1,12 @@
 use super::{
-    messages::{
-        BUSY, CANCELLED, CODE_REQUIRED, NOT_READY, PC_CHANGED, PC_MISSING, SAVE_FAILED, UNAVAILABLE,
-    },
+    messages::{BUSY, CANCELLED, CODE_REQUIRED, NOT_READY, RIG_CHANGED, SAVE_FAILED, UNAVAILABLE},
     types::{Draft, DraftState, Drafts, Release, Reservation},
 };
 use crate::{
     pairing::{CREDENTIAL_BUDGET, pair_tracked, request_code, revoke},
     shared::{
-        PublicError, normalize_host, normalize_mac, normalize_name, normalize_port, normalize_uuid,
+        PublicError, RIG_NOT_FOUND, normalize_host, normalize_mac, normalize_name, normalize_port,
+        normalize_uuid,
     },
     store::{Authentication, PcChanges, PcConfig, PcInput, Store},
 };
@@ -64,7 +63,7 @@ impl Drafts {
         let original = match original {
             Some(original) => {
                 let original = normalize_uuid(original)?;
-                Some(self.store.get(original).ok_or(PublicError(PC_MISSING))?)
+                Some(self.store.get(original).ok_or(PublicError(RIG_NOT_FOUND))?)
             }
             None => None,
         };
@@ -131,7 +130,7 @@ impl Drafts {
             return Err(PublicError(CODE_REQUIRED));
         }
         if !original.as_ref().is_none_or(|pc| self.is_current(pc)) {
-            return Err(PublicError(PC_CHANGED));
+            return Err(PublicError(RIG_CHANGED));
         }
         if self.locked().draft_mut(reservation.0).is_none() {
             return Err(PublicError(CANCELLED));
@@ -196,7 +195,7 @@ impl Drafts {
             .draft_mut(reservation.0)
             .ok_or(PublicError(CANCELLED))?;
         if !current {
-            return Err(PublicError(PC_CHANGED));
+            return Err(PublicError(RIG_CHANGED));
         }
         let result = PairingDraftResult {
             draft_id: draft.id.to_string(),
@@ -378,7 +377,7 @@ impl Drafts {
             .blocking(move |store| store.update_same_host(&observed, change))
             .await
             .map_err(failed)?;
-        same_host.map(|_| original).ok_or(PublicError(PC_CHANGED))
+        same_host.map(|_| original).ok_or(PublicError(RIG_CHANGED))
     }
 
     fn is_current(&self, pc: &PcConfig) -> bool {
@@ -471,7 +470,7 @@ async fn store_save(
             store
                 .blocking(move |store| store.update_if_current(&original, changes))
                 .await
-                .and_then(|saved| saved.ok_or(PublicError(PC_CHANGED)))
+                .and_then(|saved| saved.ok_or(PublicError(RIG_CHANGED)))
         }
     };
     match saved {
@@ -481,7 +480,7 @@ async fn store_save(
                 revoke(host, port, authentication).await;
             }
             Err(match error.0 {
-                PC_CHANGED => error,
+                RIG_CHANGED => error,
                 _ => PublicError(SAVE_FAILED),
             })
         }

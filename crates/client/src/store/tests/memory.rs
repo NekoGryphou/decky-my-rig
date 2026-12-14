@@ -6,13 +6,17 @@ use std::{fs, thread};
 
 #[test]
 fn the_encoded_document_is_wiped_when_dropped() {
-    use crate::store::utils::encode;
+    use crate::store::{types::Saved, utils::encode};
     let pc = fixture()
         .store
         .add(input("PC"), authentication(TOKEN_A, PIN))
         .unwrap();
     // - The bytes hold every token, so they come in a wiping buffer.
-    let encoded: zeroize::Zeroizing<Vec<u8>> = encode(&[pc]).unwrap();
+    let encoded: zeroize::Zeroizing<Vec<u8>> = encode(&Saved {
+        pcs: vec![pc],
+        setup_seen: true,
+    })
+    .unwrap();
     assert!(String::from_utf8_lossy(&encoded).contains(TOKEN_A));
 }
 

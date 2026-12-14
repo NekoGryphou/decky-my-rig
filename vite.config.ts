@@ -8,9 +8,17 @@ interface Manifest {
   name: string;
 }
 
+interface Package {
+  version: string;
+}
+
 const manifest = JSON.parse(
   readFileSync(new URL("./plugin.json", import.meta.url), "utf8"),
 ) as Manifest;
+
+const pkg = JSON.parse(
+  readFileSync(new URL("./package.json", import.meta.url), "utf8"),
+) as Package;
 
 function deckyManifest(): Plugin {
   const publicId = "@decky/manifest";
@@ -71,6 +79,7 @@ function thirdPartyNotices(): Plugin {
 }
 
 export default defineConfig({
+  define: { __PLUGIN_VERSION__: JSON.stringify(pkg.version) },
   plugins: [deckyManifest(), react(), thirdPartyNotices()],
   build: {
     lib: {
@@ -97,10 +106,19 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
-    globals: true,
-    restoreMocks: true,
-    clearMocks: true,
-    include: ["src/**/*.test.tsx"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "plugin",
+          environment: "jsdom",
+          globals: true,
+          restoreMocks: true,
+          clearMocks: true,
+          include: ["src/**/*.test.tsx"],
+        },
+      },
+      "apps/download-page/vite.config.ts",
+    ],
   },
 });

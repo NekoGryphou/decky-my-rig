@@ -51,7 +51,7 @@ public sealed class RenameDialogViewModelTests
         Assert.IsTrue(LocalControlProtocolService.IsValidName("Salon – Steam Deck 🎮"));
         foreach (var name in new[] { " Device", "Device\n", "Device​", "⁦Device⁩", "﻿Device", "Device­" })
             Assert.IsFalse(LocalControlProtocolService.IsValidName(name), name);
-        Assert.ThrowsException<System.Text.Json.JsonException>(() =>
+        Assert.ThrowsExactly<System.Text.Json.JsonException>(() =>
             LocalControlProtocolService.RenameRequest(Guid.Empty, Guid.Empty, "Device‮"));
     }
 }

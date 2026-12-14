@@ -2,20 +2,23 @@ use super::{
     consts::{MAX_STATUS_PROBES, OFFLINE_AFTER_FAILED_PROBES, TRANSITION_TIMEOUT},
     environment::Environment,
     messages::{
-        CREDENTIALS_FROM_PAIRING, INVALID_IDENTIFIER, NOT_STARTABLE, NOT_STOPPABLE, PC_NOT_FOUND,
-        START_FAILED, STOP_FAILED,
+        CREDENTIALS_FROM_PAIRING, INVALID_IDENTIFIER, NOT_STARTABLE, NOT_STOPPABLE, START_FAILED,
+        STOP_FAILED,
     },
     types::{Controller, Entry, State},
     utils::{begin_transition, deadline_passed, new_entry, revision_base, settle},
 };
 use crate::{
     host_client::HostError,
-    shared::{PublicError, normalize_host, normalize_uuid},
+    shared::{PublicError, RIG_NOT_FOUND, normalize_host, normalize_uuid},
     snapshots::Snapshots,
     store::{PcChanges, PcConfig, Store},
 };
 use myrig_protocol::{
-    api::{DeleteResult, PcIssue, PcSettings, PcSnapshot, PowerState, SnapshotFrame, TestStops},
+    api::{
+        DeleteResult, PcIssue, PcSettings, PcSnapshot, PowerState, SavedSettings, SnapshotFrame,
+        TestStops,
+    },
     lan::HostState,
 };
 use std::{
@@ -90,8 +93,11 @@ impl<E: Environment> Controller<E> {
         self.snapshots.close();
     }
 
-    pub fn settings(&self) -> Vec<PcSettings> {
-        self.store.configs().iter().map(PcSettings::from).collect()
+    pub fn settings(&self) -> SavedSettings {
+        self.store.with_saved(|pcs, setup_seen| SavedSettings {
+            pcs: pcs.iter().map(PcSettings::from).collect(),
+            setup_seen,
+        })
     }
 
     pub fn detect_mac(&self, host: &str) -> Result<String, PublicError> {
@@ -263,7 +269,7 @@ impl<E: Environment> Controller<E> {
         let entry = guard
             .entries
             .get_mut(&id)
-            .ok_or(PublicError(PC_NOT_FOUND))?;
+            .ok_or(PublicError(RIG_NOT_FOUND))?;
         if !allowed(entry) {
             return Err(PublicError(refused));
         }

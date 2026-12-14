@@ -2,7 +2,7 @@
   #error PayloadDir must point to the built Windows payload.
 #endif
 #ifndef AppVersion
-  #error AppVersion must be the release version from VERSION.
+  #error AppVersion must be the workspace version from Cargo.toml.
 #endif
 #ifndef Arch
   #define Arch "x86_64"
@@ -19,7 +19,7 @@
 
 [Setup]
 AppId={{{#AppGuid}}
-AppName=My Rig
+AppName=My Rig Host
 AppVersion={#AppVersion}
 DefaultDirName={autopf}\My Rig
 DisableDirPage=no
@@ -36,6 +36,8 @@ RestartApplications=yes
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\App"
+; ! Older installs created a "My Rig" Start menu entry; without this an upgrade leaves both.
+Type: files; Name: "{commonprograms}\My Rig.lnk"
 
 [Files]
 Source: "{#PayloadDir}\myrig-service.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -51,13 +53,19 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Application\MyRi
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Application\MyRigHost"; ValueType: dword; ValueName: "TypesSupported"; ValueData: 7
 
 [Icons]
-Name: "{commonprograms}\My Rig"; Filename: "{app}\App\MyRigConfig.exe"
+Name: "{commonprograms}\My Rig Host"; Filename: "{app}\App\MyRigConfig.exe"
+
+[CustomMessages]
+LaunchMyRig=Launch My Rig Host
 
 [Run]
 ; ? A fresh install turns the login entry on; the notifier itself never adds it, so a later
 ; ? --disable-autostart stays in force across upgrades.
 Filename: "{app}\myrig-notifier.exe"; Parameters: "--enable-autostart"; Flags: runasoriginaluser runhidden waituntilterminated; Check: FreshInstallSucceeded
 Filename: "{app}\myrig-notifier.exe"; Flags: runasoriginaluser runhidden nowait; Check: InstallSucceeded
+; ? Checked by default on the finish page. runasoriginaluser keeps the app unelevated: it talks
+; ? to the service over the control pipe as the signed-in user.
+Filename: "{app}\App\MyRigConfig.exe"; Description: "{cm:LaunchMyRig}"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: InstallSucceeded
 
 [Code]
 #include "code\install_consts.iss"

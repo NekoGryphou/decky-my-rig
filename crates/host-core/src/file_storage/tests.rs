@@ -88,8 +88,8 @@ fn load_security_refuses_missing_and_oversized() {
 
 #[test]
 fn replace_reports_unreadable_file_as_io_not_conflict() {
-    // A file that cannot be read says nothing about its content, so it must not
-    // look like someone else changed it.
+    // - A file that cannot be read says nothing about its content, so it must not
+    //   look like someone else changed it.
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("host.json");
     fs::create_dir(&path).unwrap();

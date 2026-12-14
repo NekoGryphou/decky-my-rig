@@ -9,6 +9,7 @@ internal static class HostMessages
     public const string ServiceHeader = "Service";
     public const string StatusLabel = "Status";
     public const string StartAction = "Start";
+    public const string TurnOffAction = "Turn off";
     public const string RestartAction = "Restart";
     public const string PortLabel = "Port";
     public const string TestModeLabel = "Test mode";
@@ -32,6 +33,7 @@ internal static class HostMessages
     public const string SignOutTitle = "Ask an administrator to add you to My Rig Managers, then sign out and back in";
     public const string ListenerUnavailable = "Can't open the PC connection port";
     public const string TestModeTitle = "Test mode";
+    public const string TestModeMessage = "Stop only shows a notification on this PC.";
     public const string PairFailed = "The device couldn't be paired.";
     public const string PortNotChanged = "The port couldn't be changed.";
     public const string TestModeChangeFailed = "Test mode couldn't be changed.";
@@ -46,6 +48,18 @@ internal static class HostMessages
     public const string RenameAction = "Rename";
     public const string RenameUncertain = "The new name couldn't be confirmed.";
     public const string MoreOptions = "More options";
+    public const string EthernetLabel = "Ethernet";
+    public const string WiFiLabel = "Wi-Fi";
+    public const string AboutHeader = "About";
+    public const string AppName = "My Rig Host";
+    public const string SourceCodeLabel = "Source code";
+    public const string SourceCodeLink = "GitHub";
+    public const string MadeByLabel = "Made by";
+    public const string AuthorName = "NekoGryphou";
+
+    public static string VersionLabel(string version) => $"Version {version}";
+
+    public static string CopyAddressLabel(string header, string address) => $"Copy {header} address {address}";
 
     public static string RemoveLabel(string name) => $"Remove {name}";
     public static string PortName(string port) => port.Length == 0 ? PortLabel : $"Port {port}";

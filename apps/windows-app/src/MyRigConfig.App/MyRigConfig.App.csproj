@@ -13,16 +13,16 @@
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
     <WindowsPackageType>None</WindowsPackageType>
-    <!-- Program.Main keeps one running instance before WinUI starts. -->
+    <!-- ? Program.Main keeps one running instance before WinUI starts. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
-    <!-- Also required unpackaged: it publishes the app's resource index (.pri),
-         which holds the compiled XAML; without it WinUI fails at startup. -->
+    <!-- ? Also required unpackaged: it publishes the app's resource index (.pri),
+         ? which holds the compiled XAML; without it WinUI fails at startup. -->
     <EnableMsixTooling>true</EnableMsixTooling>
     <SelfContained>true</SelfContained>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <!-- Native AOT: about half the size of a self-contained JIT app. -->
+    <!-- - Native AOT: about half the size of a self-contained JIT app. -->
     <PublishAot>true</PublishAot>
-    <!-- 10.0.26100.57 projections fail the trimmed publish (IL2104). -->
+    <!-- ? 10.0.26100.57 projections fail the trimmed publish (IL2104). -->
     <WindowsSdkPackageVersion>10.0.26100.87</WindowsSdkPackageVersion>
   </PropertyGroup>
 
@@ -41,8 +41,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
-    <!-- Unused parts of the SDK metapackage (on-device AI, ML, Search,
-         Widgets) would add about 60 MB to the installer. -->
+    <!-- ? Unused parts of the SDK metapackage (on-device AI, ML, Search,
+         ? Widgets) would add about 60 MB to the installer. -->
     <PackageReference Include="Microsoft.WindowsAppSDK.AI" ExcludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Microsoft.WindowsAppSDK.ML" ExcludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Search" ExcludeAssets="all" PrivateAssets="all" />

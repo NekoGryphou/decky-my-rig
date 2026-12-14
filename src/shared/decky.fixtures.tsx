@@ -13,6 +13,9 @@ import type { PcSnapshot, SnapshotFrame } from "./api.types";
 
 export const mocks = {
   routes: [] as string[],
+  // - The current router path: the real SidebarNavigation picks its page from it.
+  pathname: "",
+  replace: vi.fn(),
   watch: vi.fn(),
   settings: vi.fn(),
   begin: vi.fn(),
@@ -29,6 +32,7 @@ export const mocks = {
   removeRoute: vi.fn(),
   navigate: vi.fn(),
   navigateBack: vi.fn(),
+  openWeb: vi.fn(),
   modal: vi.fn(),
   toast: vi.fn(),
   // - Called with the label each time a Field renders: tests count re-renders.
@@ -81,6 +85,10 @@ export const deckyUi = {
     <div {...props}>{children}</div>
   ),
   DialogHeader: ({ children }: PropsWithChildren) => <h1>{children}</h1>,
+  ScrollPanelGroup: ({ children }: PropsWithChildren) => <div>{children}</div>,
+  DialogControlsSectionHeader: ({ children }: PropsWithChildren) => (
+    <h2>{children}</h2>
+  ),
   DialogControlsSection: ({ children }: PropsWithChildren) => (
     <div>{children}</div>
   ),
@@ -156,6 +164,32 @@ export const deckyUi = {
       </div>
     );
   },
+  SidebarNavigation: ({
+    pages,
+  }: {
+    pages: Array<
+      "separator" | { title: ReactNode; content: ReactNode; route?: string }
+    >;
+  }) => {
+    const entries = pages.filter((entry) => entry !== "separator");
+    const current =
+      entries.find((entry) => entry.route === mocks.pathname) ?? entries[0];
+    return (
+      <div>
+        {entries.map((entry) => (
+          <div
+            key={entry.route}
+            role="tab"
+            aria-selected={entry === current}
+            onClick={() => mocks.replace(entry.route)}
+          >
+            {entry.title}
+          </div>
+        ))}
+        {current.content}
+      </div>
+    );
+  },
   PanelSection: ({
     title,
     children,
@@ -174,6 +208,7 @@ export const deckyUi = {
   Navigation: {
     Navigate: mocks.navigate,
     NavigateBack: mocks.navigateBack,
+    NavigateToExternalWeb: mocks.openWeb,
     CloseSideMenus: vi.fn(),
   },
   showModal: mocks.modal,
@@ -270,7 +305,7 @@ export function resetDeckyMocks() {
     snapshotRequests.push(waiting);
     return waiting.promise;
   });
-  mocks.settings.mockReset().mockResolvedValue([]);
+  mocks.settings.mockReset().mockResolvedValue({ pcs: [], setup_seen: false });
   mocks.update.mockReset().mockResolvedValue(pc);
   mocks.remove.mockReset().mockResolvedValue({ unpaired: true });
   mocks.start.mockReset().mockResolvedValue(undefined);
@@ -278,6 +313,8 @@ export function resetDeckyMocks() {
   mocks.addRoute.mockReset();
   mocks.removeRoute.mockReset();
   mocks.navigate.mockReset();
+  mocks.replace.mockReset();
+  mocks.pathname = "";
   mocks.navigateBack.mockReset();
   mocks.modal.mockReset().mockImplementation(() => ({ Close: vi.fn() }));
   mocks.toast.mockReset();

@@ -2,7 +2,7 @@ import type { PowerState } from "../shared/api.types";
 import type { PowerKind } from "./power.types";
 
 export const QAM_ERROR = "Action failed. Open settings and try again.";
-export const QAM_UNAVAILABLE = "PC status is unavailable.";
+export const QAM_UNAVAILABLE = "Rig status is unavailable.";
 export const STOP_WARNING = "Unsaved work may be lost.";
 
 export const POWER_STATUS: Record<PowerState, string> = {

@@ -45,7 +45,7 @@ fn failed_write_leaves_file_memory_and_directory_unchanged() {
         },
     );
     fs::set_permissions(&fixture.directory, fs::Permissions::from_mode(0o700)).unwrap();
-    assert_eq!(failure.unwrap_err().0, "PC configuration was not saved.");
+    assert_eq!(failure.unwrap_err().0, "Rig configuration was not saved.");
     assert_eq!(fixture.store.configs(), vec![pc]);
     assert_eq!(fs::read(fixture.file()).unwrap(), before);
     assert_eq!(fixture.entries(), ["pcs.json"]);

@@ -13,7 +13,8 @@ function Assert-True([bool] $condition, [string] $message) {
 }
 
 function New-OwnedDirectory {
-    $path = Join-Path $root ("out\installer-test-" + [guid]::NewGuid().ToString('N'))
+    # ! Windows ACLs need NTFS: out\ may be on the \\wsl.localhost share, where Get-Acl fails.
+    $path = Join-Path ([IO.Path]::GetTempPath()) ("myrig-installer-test-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $path | Out-Null
     $path
 }
@@ -205,6 +206,18 @@ function Test-PublishedAppKeepsItsResources {
     Assert-True $builder.Contains('Assets\AppIcon.ico') 'icon staged'
 }
 
+function Test-FinishPageOffersLaunchAsTheSignedInUser {
+    # ! The app talks to the service as the user, so it must never start elevated; a failed or
+    # ! silent install must not start it.
+    $run = [regex]::Match((Get-Content -Raw (Join-Path $packaging 'my_rig.iss')),
+        '(?m)^Filename: "\{app\}\\App\\MyRigConfig\.exe"; Description: "[^"]+"; Flags: ([^;]*); Check: InstallSucceeded\s*$')
+    Assert-True $run.Success 'launch entry found with a description and the install check'
+    $flags = $run.Groups[1].Value -split '\s+'
+    foreach ($flag in 'postinstall', 'nowait', 'skipifsilent', 'runasoriginaluser') {
+        Assert-True ($flags -contains $flag) "launch entry has $flag"
+    }
+}
+
 $tests = @(
     'Test-FirewallRuleCoversEveryProfileOnTheLocalSubnet'
     'Test-ProtectingAFolderNeverRestoresInheritedRights'
@@ -215,6 +228,7 @@ $tests = @(
     'Test-ManagerRightsSurviveWindowsSddlNormalization'
     'Test-AppFilesGrantUsersAndServiceOnlyReadExecute'
     'Test-PublishedAppKeepsItsResources'
+    'Test-FinishPageOffersLaunchAsTheSignedInUser'
 )
 foreach ($test in $tests) {
     try { & $test; Write-Host "ok   $test" }

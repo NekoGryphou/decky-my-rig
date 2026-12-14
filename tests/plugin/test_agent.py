@@ -78,7 +78,7 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         agent = await self.started("error")
         with self.assertRaises(AgentError) as raised:
             await agent.call("start", {"identifier": "x"})
-        self.assertEqual(str(raised.exception), "PC was not found.")
+        self.assertEqual(str(raised.exception), "Rig was not found.")
 
     async def test_lines_that_are_not_replies_are_ignored(self) -> None:
         agent = await self.started("junk")
@@ -208,7 +208,7 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
             await agent.call("settings", {})
         self.assertEqual(
             str(raised.exception),
-            "Cannot load PC configuration; existing data was not reset.",
+            "Cannot load rig configuration; existing data was not reset.",
         )
         self.assertFalse(any("restart" in line for line in self.logger.errors))
 
@@ -282,7 +282,7 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         plugin = self.plugin(str(settings))
         await plugin._main()
         # - Decky stops the installed copy this way before every update or reinstall, the same
-        # - as for an uninstall.
+        #   as for an uninstall.
         await plugin._unload()
         if hasattr(plugin, "_uninstall"):
             await plugin._uninstall()
@@ -343,10 +343,12 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         store = Path(self.directory.name) / "settings"
         agent = AgentClient(Path(os.environ["MYRIG_BINARY"]), store, self.logger)
         await agent.start()
-        self.assertEqual(await agent.call("settings", {}), [])
+        self.assertEqual(
+            await agent.call("settings", {}), {"pcs": [], "setup_seen": False}
+        )
         with self.assertRaises(AgentError) as raised:
             await agent.call("start", {"identifier": "bad"})
-        self.assertEqual(str(raised.exception), "Invalid PC identifier.")
+        self.assertEqual(str(raised.exception), "Invalid rig identifier.")
         frame = await asyncio.wait_for(agent.watch(-1), 5)
         self.assertEqual(frame["pcs"], [])
         await agent.close()

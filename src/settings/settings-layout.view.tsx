@@ -8,6 +8,7 @@ import type { SettingsLayoutProps } from "./settings.types";
 import {
   bodyStyle,
   contentStyle,
+  embeddedPageStyle,
   headerStyle,
   pageStyle,
 } from "./settings.styles";
@@ -15,10 +16,11 @@ import {
 export function SettingsLayout({
   title,
   action,
+  embedded,
   children,
 }: SettingsLayoutProps) {
   return (
-    <div style={pageStyle}>
+    <div style={embedded ? embeddedPageStyle : pageStyle}>
       <Focusable
         className={gamepadDialogClasses.GamepadDialogContent}
         style={contentStyle}

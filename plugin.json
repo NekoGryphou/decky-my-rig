@@ -5,7 +5,7 @@
   "api_version": 1,
   "publish": {
     "tags": ["utility", "network"],
-    "description": "Wake and stop your Windows PCs from Game Mode.",
+    "description": "Wake and stop your Windows PCs from Game Mode. Requires the My Rig app on the PC (see GitHub releases).",
     "image": "https://raw.githubusercontent.com/NekoGryphou/decky-my-rig/main/assets/panel.png"
   }
 }

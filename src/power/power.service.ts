@@ -130,8 +130,10 @@ export class PowerService {
   }
 }
 
-/// One snapshot request. A request that never answers is rejected after the
-/// stall limit, so the watch loop retries instead of waiting forever.
+/**
+ * One snapshot request. A request that never answers is rejected after the
+ * stall limit, so the watch loop retries instead of waiting forever.
+ */
 function subscribe(after: number): Promise<SnapshotFrame> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(

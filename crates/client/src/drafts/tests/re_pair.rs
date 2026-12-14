@@ -105,7 +105,7 @@ async fn an_edit_before_save_is_not_overwritten() {
             .await
             .unwrap_err()
             .0,
-        "PC changed during pairing. Windows may retain this pairing."
+        "Rig changed during pairing. The rig may keep this pairing."
     );
     assert_eq!(fixture.store.configs()[0].name, "Edited elsewhere");
 }

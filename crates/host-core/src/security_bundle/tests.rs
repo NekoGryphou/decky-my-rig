@@ -95,7 +95,8 @@ fn strict_security_shape_host_binding_and_safe_errors() {
         value.as_object_mut().unwrap().remove(field);
         refuse(&serde_json::to_vec(&value).unwrap());
     }
-    refuse(&serde_json::to_vec(&document()).unwrap()); // Invalid actual certificate/key.
+    // - Invalid actual certificate/key.
+    refuse(&serde_json::to_vec(&document()).unwrap());
 }
 #[test]
 fn bounded_canonical_secret_hex() {

@@ -50,7 +50,7 @@ public class HostControlClientTests
             await client.ConnectAsync(2000, deadline.Token);
             await connected;
             var expectedService = new SecurityIdentifier("S-1-5-80-1141499660-3876455147-362637617-4292076426-725672618");
-            Assert.ThrowsException<SecurityException>(() => ControlServerIdentityNative.RequireOwner(client.SafePipeHandle, expectedService));
+            Assert.ThrowsExactly<SecurityException>(() => ControlServerIdentityNative.RequireOwner(client.SafePipeHandle, expectedService));
         }
         // - The refused client closed its handle without sending a frame prefix.
         var buffer = new byte[1];
@@ -108,7 +108,7 @@ public class HostControlClientTests
     public async Task TransportFailuresAreHostFailures(Type failure)
     {
         var client = new HostControlClientService((_, _, _) => throw (Exception)Activator.CreateInstance(failure)!);
-        await Assert.ThrowsExceptionAsync<HostControlException>(() => client.ListAsync(CancellationToken.None));
+        await Assert.ThrowsExactlyAsync<HostControlException>(() => client.ListAsync(CancellationToken.None));
     }
 
     [TestMethod]
@@ -134,7 +134,7 @@ public class HostControlClientTests
             sending();
             return Task.FromResult<byte[]>([123]);
         });
-        await Assert.ThrowsExceptionAsync<HostControlException>(() => client.ListAsync(CancellationToken.None));
+        await Assert.ThrowsExactlyAsync<HostControlException>(() => client.ListAsync(CancellationToken.None));
         Assert.AreEqual(1, calls);
     }
 
@@ -167,7 +167,7 @@ public class HostControlClientTests
         if (!OperatingSystem.IsWindows()) Assert.Inconclusive("Windows-only client fixture.");
         using var pipe = new Duplex([]);
         var sending = false;
-        await Assert.ThrowsExceptionAsync<SecurityException>(() => HostControlClientService.ExchangeFrameAsync(
+        await Assert.ThrowsExactlyAsync<SecurityException>(() => HostControlClientService.ExchangeFrameAsync(
             pipe, [1], () => throw new SecurityException("fixture denial"), () => sending = true, CancellationToken.None));
         Assert.AreEqual(0L, pipe.Output.Length);
         Assert.IsFalse(sending);
@@ -179,7 +179,7 @@ public class HostControlClientTests
         if (!OperatingSystem.IsWindows()) Assert.Inconclusive("Windows-only client fixture.");
         using var pipe = new Duplex([1, 0, 0, 0, 42]);
         var checks = 0;
-        await Assert.ThrowsExceptionAsync<SecurityException>(() => HostControlClientService.ExchangeFrameAsync(
+        await Assert.ThrowsExactlyAsync<SecurityException>(() => HostControlClientService.ExchangeFrameAsync(
             pipe, [7], () =>
             {
                 if (++checks != 2) return;
@@ -213,12 +213,12 @@ public class HostControlClientTests
             var prefix = new byte[4];
             BinaryPrimitives.WriteUInt32LittleEndian(prefix, length);
             using var pipe = new Duplex(prefix);
-            await Assert.ThrowsExceptionAsync<IOException>(() => HostControlClientService.ExchangeFrameAsync(
+            await Assert.ThrowsExactlyAsync<IOException>(() => HostControlClientService.ExchangeFrameAsync(
                 pipe, [7], () => { }, () => { }, CancellationToken.None));
             Assert.AreEqual(5L, pipe.Output.Length);
         }
         using var truncated = new Duplex([2, 0, 0, 0]);
-        await Assert.ThrowsExceptionAsync<EndOfStreamException>(() => HostControlClientService.ExchangeFrameAsync(
+        await Assert.ThrowsExactlyAsync<EndOfStreamException>(() => HostControlClientService.ExchangeFrameAsync(
             truncated, [7], () => { }, () => { }, CancellationToken.None));
         Assert.AreEqual(5L, truncated.Output.Length);
     }
@@ -228,10 +228,10 @@ public class HostControlClientTests
     {
         if (!OperatingSystem.IsWindows()) Assert.Inconclusive("Windows-only client fixture.");
         using var pipe = new Duplex([]);
-        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => HostControlClientService.ExchangeFrameAsync(
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => HostControlClientService.ExchangeFrameAsync(
             pipe, [7], () => Assert.Fail(), () => Assert.Fail(), new CancellationToken(true)));
         foreach (var request in new byte[][] { [], new byte[1025] })
-            await Assert.ThrowsExceptionAsync<HostControlException>(() => HostControlClientService.ExchangeFrameAsync(
+            await Assert.ThrowsExactlyAsync<HostControlException>(() => HostControlClientService.ExchangeFrameAsync(
                 pipe, request, () => Assert.Fail(), () => Assert.Fail(), CancellationToken.None));
         Assert.AreEqual(0L, pipe.Output.Length);
     }

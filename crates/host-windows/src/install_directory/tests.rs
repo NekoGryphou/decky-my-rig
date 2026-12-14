@@ -205,7 +205,7 @@ fn a_file_the_service_wrote_is_accepted_when_owner_rights_restrict_its_owner() {
 
 #[test]
 fn a_local_service_owned_file_without_owner_rights_is_refused() {
-    // The owner could then rewrite its DACL.
+    // - The owner could then rewrite its DACL.
     assert!(!accepted("O:LSD:(A;;FA;;;SY)(A;;FA;;;BA)", PathRole::File));
 }
 

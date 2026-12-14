@@ -1,3 +1,5 @@
+allowBuilds:
+  '@parcel/watcher': false
 # pnpm settings for the plugin; its packages are in package.json.
 overrides:
   "minimatch@10": "^11.0.1"

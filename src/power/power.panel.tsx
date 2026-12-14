@@ -8,13 +8,16 @@ import {
 import { useEffect, useSyncExternalStore } from "react";
 import { AlertView } from "../shared/alert.view";
 import { attend } from "../shared/attention.service";
-import { EditorNavigation } from "../shared/navigation.service";
-import { ADD_PC, NO_PC } from "../shared/product.messages";
+import {
+  EditorNavigation,
+  SettingsNavigation,
+} from "../shared/navigation.service";
+import { ADD_RIG, QUICKSTART, NO_RIG } from "../shared/product.messages";
 import { POWER_LABELS, POWER_STATUS, actionLabel } from "./power.messages";
 import type { StopConfirmationProps } from "./power.types";
 import { StopConfirmation } from "./stop-confirmation.view";
 import { powerService } from "./power.service";
-import { actionStyle, rowActionStyle } from "./power.styles";
+import { actionStyle, emptyActionsStyle, rowActionStyle } from "./power.styles";
 import { stateAction, statusMessage } from "./power.utils";
 
 // noinspection HtmlUnknownAttribute
@@ -63,16 +66,24 @@ export function PowerPanel() {
       {loaded && pcs.length === 0 && (
         <PanelSectionRow>
           <Field
-            label={NO_PC}
+            label={NO_RIG}
             inlineWrap="keep-inline"
             childrenContainerWidth="min"
           >
-            <DialogButton
-              style={actionStyle}
-              onClick={() => EditorNavigation.open(null)}
-            >
-              {ADD_PC}
-            </DialogButton>
+            <div style={emptyActionsStyle}>
+              <DialogButton
+                style={actionStyle}
+                onClick={() => EditorNavigation.open(null)}
+              >
+                {ADD_RIG}
+              </DialogButton>
+              <DialogButton
+                style={actionStyle}
+                onClick={() => SettingsNavigation.openQuickstart()}
+              >
+                {QUICKSTART}
+              </DialogButton>
+            </div>
           </Field>
         </PanelSectionRow>
       )}

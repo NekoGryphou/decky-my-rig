@@ -58,7 +58,7 @@ public sealed class HostManagementTests
     {
         var state = new HostManagementService();
         Assert.IsFalse(state.Available);
-        Assert.ThrowsException<InvalidOperationException>(() => state.RequireHost());
+        Assert.ThrowsExactly<InvalidOperationException>(() => state.RequireHost());
         var host = Guid.NewGuid();
         state.Publish(new LocalControlListReply(host, []));
         Assert.IsTrue(state.Available);
@@ -66,7 +66,7 @@ public sealed class HostManagementTests
         Assert.AreEqual(0, state.Devices.Count);
         state.Unavailable();
         Assert.IsFalse(state.Available);
-        Assert.ThrowsException<InvalidOperationException>(() => state.RequireHost());
+        Assert.ThrowsExactly<InvalidOperationException>(() => state.RequireHost());
     }
 
     [TestMethod]
@@ -102,6 +102,6 @@ public sealed class HostManagementTests
     public void PairingLeaseRejectsNonEightDigitCodes()
     {
         foreach (var code in new[] { "1234567", "123456789", "1234567a", "１２３４５６７８" })
-            Assert.ThrowsException<ArgumentException>(() => new PairingCodeLeaseService(code, 0, TimeProvider.System));
+            Assert.ThrowsExactly<ArgumentException>(() => new PairingCodeLeaseService(code, 0, TimeProvider.System));
     }
 }

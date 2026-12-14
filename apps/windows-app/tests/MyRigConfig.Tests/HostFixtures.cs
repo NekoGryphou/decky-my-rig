@@ -35,10 +35,10 @@ internal static class TestHost
     internal static HostViewModel Model(HostControlClientService client,
         Func<CancellationToken, Task<HostObservation>>? diagnostics = null, TimeProvider? clock = null,
         Func<CancellationToken, Task>? startService = null, Func<CancellationToken, Task>? restartService = null,
-        IPortProbe? probe = null) =>
+        IPortProbe? probe = null, Func<IReadOnlyList<HostAdapter>>? adapters = null) =>
         new(client, diagnostics ?? Running, clock ?? TimeProvider.System,
             startService ?? NoServiceControl, restartService ?? NoServiceControl,
-            probe ?? new StubPortProbe(_ => null));
+            probe ?? new StubPortProbe(_ => null), adapters ?? (() => []));
 
     /// <summary>A client whose service answers every request with <paramref name="reply"/>; a null
     /// reply means an empty list.</summary>

@@ -44,7 +44,7 @@ async fn pairing_prefills_details_and_saves_only_after_confirmation() {
             .await
             .unwrap_err()
             .0,
-        "Pairing was cancelled. Windows may retain this pairing."
+        "Pairing was cancelled. The rig may keep this pairing."
     );
 }
 
@@ -102,7 +102,7 @@ async fn invalid_input_does_not_pair_and_frees_the_slot() {
             .await
             .unwrap_err()
             .0,
-        "Enter the PC's IPv4 address."
+        "Enter the rig's IPv4 address."
     );
     let unknown = Uuid::new_v4().to_string();
     assert_eq!(
@@ -119,7 +119,7 @@ async fn invalid_input_does_not_pair_and_frees_the_slot() {
             .await
             .unwrap_err()
             .0,
-        "PC was not found."
+        "Rig was not found."
     );
     // - The code hasn't been used yet, so a valid attempt works.
     fixture.begin(Uuid::new_v4(), CODE, None).await.unwrap();
@@ -131,7 +131,7 @@ async fn a_wrong_code_reports_why_and_save_is_not_ready() {
     let draft = Uuid::new_v4();
     assert_eq!(
         fixture.begin(draft, "87654321", None).await.unwrap_err(),
-        "Pairing code is incorrect or the PC could not be verified."
+        "Pairing code is incorrect or the rig could not be verified."
     );
     assert_eq!(
         fixture
@@ -140,7 +140,7 @@ async fn a_wrong_code_reports_why_and_save_is_not_ready() {
             .await
             .unwrap_err()
             .0,
-        "Pairing was cancelled. Windows may retain this pairing."
+        "Pairing was cancelled. The rig may keep this pairing."
     );
 }
 
